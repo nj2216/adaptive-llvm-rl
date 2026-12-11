@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from .benchmark_runner import CandidateMetrics
+if TYPE_CHECKING:
+    from .benchmark_runner import CandidateMetrics
 
 
 @dataclass(frozen=True)
@@ -26,18 +28,18 @@ class RewardWeights:
         cumulative_compilation_seconds: float,
         compilation_budget_seconds: float,
     ) -> float:
-        runtime_ratio = (candidate.runtime_seconds + 1e-12) / (
-            reference.runtime_seconds + 1e-12
-        )
-        size_ratio = (candidate.executable_size_bytes + 1.0) / (
-            reference.executable_size_bytes + 1.0
-        )
+        runtime_improvement = (
+            reference.runtime_seconds - candidate.runtime_seconds
+        ) / max(reference.runtime_seconds, 1e-12)
+        size_improvement = (
+            reference.executable_size_bytes - candidate.executable_size_bytes
+        ) / max(reference.executable_size_bytes, 1)
         compile_ratio = cumulative_compilation_seconds / max(
             compilation_budget_seconds, 1e-12
         )
         return (
-            -self.runtime * math.log(runtime_ratio)
-            - self.size * math.log(size_ratio)
+            self.runtime * runtime_improvement
+            + self.size * size_improvement
             - self.compilation * compile_ratio
         )
 
@@ -49,20 +51,40 @@ class RewardCalculator:
 
     def incremental(
         self,
+        reference: CandidateMetrics,
         previous: CandidateMetrics,
         candidate: CandidateMetrics,
         incremental_compilation_seconds: float,
     ) -> float:
-        runtime_ratio = (candidate.runtime_seconds + 1e-12) / (
-            previous.runtime_seconds + 1e-12
-        )
-        size_ratio = (candidate.executable_size_bytes + 1.0) / (
-            previous.executable_size_bytes + 1.0
+        runtime_improvement = (
+            previous.runtime_seconds - candidate.runtime_seconds
+        ) / max(reference.runtime_seconds, 1e-12)
+        size_improvement = (
+            previous.executable_size_bytes - candidate.executable_size_bytes
+        ) / max(reference.executable_size_bytes, 1)
+        compile_cost = incremental_compilation_seconds / max(
+            self.compilation_budget_seconds, 1e-12
         )
         return (
-            -self.weights.runtime * math.log(runtime_ratio)
-            - self.weights.size * math.log(size_ratio)
-            - self.weights.compilation
-            * incremental_compilation_seconds
-            / max(self.compilation_budget_seconds, 1e-12)
+            self.weights.runtime * runtime_improvement
+            + self.weights.size * size_improvement
+            - self.weights.compilation * compile_cost
+        )
+
+    def terminal(
+        self,
+        reference: CandidateMetrics,
+        best: CandidateMetrics,
+        remaining_budget_fraction: float,
+        terminal_bonus: float,
+    ) -> float:
+        runtime_improvement = max(
+            0.0,
+            (reference.runtime_seconds - best.runtime_seconds)
+            / max(reference.runtime_seconds, 1e-12),
+        )
+        return (
+            terminal_bonus
+            * runtime_improvement
+            * max(0.0, min(1.0, remaining_budget_fraction))
         )

@@ -59,6 +59,7 @@ def train_agent(
     training_episodes: int | None = None,
     settings_overrides: dict[str, Any] | None = None,
     action_subset: tuple[str, ...] | None = None,
+    checkpoint_episodes: tuple[int, ...] | None = None,
 ) -> dict[str, Any]:
     compiler = CompilerConfig.load(compiler_path)
     catalog = BenchmarkCatalog(benchmarks_path)
@@ -107,6 +108,7 @@ def train_agent(
         "episode_rewards": [],
         "training_wall_seconds": 0.0,
         "checkpoint": str(checkpoint),
+        "progressive_checkpoints": [],
     }
     started = time.perf_counter()
     for episode in range(episodes):
@@ -142,6 +144,23 @@ def train_agent(
                 break
         if algorithm == "ppo":
             episode_metrics = agent.train()
+        completed_episodes = episode + 1
+        if (
+            checkpoint_episodes
+            and completed_episodes in checkpoint_episodes
+            and completed_episodes < episodes
+        ):
+            progressive = checkpoint.with_name(
+                f"{checkpoint.stem}-episode-{completed_episodes}"
+                f"{checkpoint.suffix}"
+            )
+            agent.save(progressive)
+            summary["progressive_checkpoints"].append(
+                {
+                    "episode": completed_episodes,
+                    "checkpoint": str(progressive),
+                }
+            )
         summary["episode_rewards"].append(total_reward)
         ArtifactManager.append_jsonl(
             log,
@@ -161,4 +180,7 @@ def train_agent(
         )
     summary["training_wall_seconds"] = time.perf_counter() - started
     agent.save(checkpoint)
+    summary["progressive_checkpoints"].append(
+        {"episode": episodes, "checkpoint": str(checkpoint)}
+    )
     return summary

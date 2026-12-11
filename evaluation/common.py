@@ -52,18 +52,41 @@ def result_record(
                 "best_step": environment.best_step,
                 "candidate_evaluations": environment.episode_evaluations,
                 "failed_candidate_attempts": environment.episode_failures,
-                "search_wall_seconds": environment.cumulative_compilation_seconds,
+                "search_wall_seconds": environment.episode_wall_seconds,
+                "search_compiler_seconds": environment.cumulative_compilation_seconds,
+                "final_compilation_seconds": environment.best_metrics.compilation_seconds,
+                "pass_compiler_seconds": environment.cumulative_pass_seconds,
+                "search_budget_seconds": environment.settings.compilation_budget_seconds,
+                "search_budget_utilization": (
+                    environment.cumulative_compilation_seconds
+                    / max(environment.settings.compilation_budget_seconds, 1e-12)
+                ),
                 "generation_compilation_seconds": (
+                    environment.best_metrics.compilation_seconds
+                ),
+                "best_discovery_compiler_seconds": (
                     environment.best_cumulative_compilation_seconds
                 ),
                 "best_bitcode": str(environment.best_bitcode),
                 "best_score": environment.best_score,
             }
         )
-    if reference is not None and reference.correctness:
+    if (
+        reference is not None
+        and reference.correctness
+        and metrics.correctness
+    ):
         record.update(
             {
+                "reference_runtime_seconds": reference.runtime_seconds,
+                "runtime_savings_seconds": (
+                    reference.runtime_seconds - metrics.runtime_seconds
+                ),
                 "speedup": reference.runtime_seconds / metrics.runtime_seconds,
+                "normalized_runtime_improvement": (
+                    reference.runtime_seconds - metrics.runtime_seconds
+                )
+                / max(reference.runtime_seconds, 1e-12),
                 "size_reduction": (
                     reference.executable_size_bytes - metrics.executable_size_bytes
                 )
@@ -75,4 +98,9 @@ def result_record(
                 / max(reference.compilation_seconds, 1e-12),
             }
         )
+    attempted_actions = len(record.get("actions", ()))
+    record["invalid_candidate_rate"] = (
+        float(record.get("failed_candidate_attempts", 0))
+        / max(float(attempted_actions), 1.0)
+    )
     return record

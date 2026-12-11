@@ -7,6 +7,7 @@ from typing import Any, Sequence
 
 from agents.dqn import DoubleDQNAgent, DQNAgent
 from agents.ppo import PPOAgent
+from agents.simple_baselines import LinearContextualBandit, RandomForestBaseline
 from agents.training import load_agent_configuration
 from environment.artifact_manager import ArtifactManager
 from environment.benchmark_catalog import BenchmarkCatalog
@@ -25,6 +26,10 @@ def load_agent(
     seed: int,
     agents_path: str,
 ):
+    if algorithm == "random-forest":
+        return RandomForestBaseline.load(checkpoint)
+    if algorithm == "contextual-bandit":
+        return LinearContextualBandit.load(checkpoint)
     configuration = load_agent_configuration(agents_path, algorithm)
     configuration.pop("training_episodes", None)
     if algorithm == "ppo":
@@ -61,13 +66,15 @@ def evaluate_agents(
     output_path: str = "experiments/results/agents.jsonl",
     checkpoint_directory: str = "experiments/checkpoints",
     splits: Sequence[str] = ("validation", "test", "external"),
+    budgets: Sequence[float] = (1.0,),
+    normalizer_path: str = "experiments/normalizers/train-split.json",
     agents_path: str = "configs/agents.yaml",
 ) -> Path:
     compiler = CompilerConfig.load("configs/compiler.yaml")
     catalog = BenchmarkCatalog("configs/benchmarks.yaml")
-    settings = EnvironmentSettings.load("configs/environment.yaml")
+    base_settings = EnvironmentSettings.load("configs/environment.yaml")
     normalizer = ObservationNormalizer.load(
-        "experiments/normalizers/train-split.json"
+        normalizer_path
     )
     programs = [
         program for program in catalog.programs if program.split in set(splits)
@@ -77,69 +84,99 @@ def evaluate_agents(
     if output.exists():
         output.unlink()
     for algorithm in algorithms:
-        for seed in seeds:
-            candidate_log = Path(
-                f"experiments/results/agent_candidates-"
-                f"{algorithm}-seed-{seed}.jsonl"
+        for budget in budgets:
+            settings = base_settings.with_overrides(
+                {
+                    "compilation_budget_seconds": float(budget),
+                    "max_actions": 256,
+                }
             )
-            candidate_log.unlink(missing_ok=True)
-            environment = LLVMOptimizationEnv(
-                compiler,
-                catalog,
-                settings,
-                programs=[program.program_id for program in programs],
-                artifact_root=(
-                    f"experiments/artifacts/evaluation/{algorithm}/seed-{seed}"
-                ),
-                normalizer=normalizer,
-                seed=seed,
-                log_path=candidate_log,
-            )
-            checkpoint = (
-                Path(checkpoint_directory) / f"{algorithm}-seed-{seed}.json"
-            )
-            if not checkpoint.is_file():
-                raise FileNotFoundError(
-                    f"Missing {algorithm} checkpoint for seed {seed}: {checkpoint}"
+            for seed in seeds:
+                candidate_log = Path(
+                    Path(output_path).parent
+                    / (
+                        f"agent_candidates-{algorithm}-seed-{seed}-"
+                        f"budget-{budget:g}.jsonl"
+                    )
                 )
-            agent = load_agent(
-                algorithm,
-                checkpoint,
-                environment.observation_dim,
-                environment.action_space.n,
-                seed,
-                agents_path,
-            )
-            for program in programs:
-                observation, _ = environment.reset(
-                    seed=seed, options={"program_id": program.program_id}
-                )
-                inference_seconds = 0.0
-                started = time.perf_counter()
-                while True:
-                    decision_started = time.perf_counter()
-                    if algorithm == "ppo":
-                        action, _, _ = agent.act(observation, deterministic=True)
-                    else:
-                        action = agent.select_action(observation, explore=False)
-                    inference_seconds += time.perf_counter() - decision_started
-                    observation, _, terminated, truncated, _ = environment.step(action)
-                    if terminated or truncated:
-                        break
-                record = result_record(
-                    method=algorithm,
+                candidate_log.unlink(missing_ok=True)
+                environment = LLVMOptimizationEnv(
+                    compiler,
+                    catalog,
+                    settings,
+                    programs=[program.program_id for program in programs],
+                    artifact_root=(
+                        f"experiments/revised/artifacts/evaluation/{algorithm}/"
+                        f"seed-{seed}/budget-{budget:g}"
+                    ),
+                    normalizer=normalizer,
                     seed=seed,
-                    metrics=None,
-                    program=program,
-                    environment=environment,
-                    reference=environment.reference_metrics,
-                    metadata={
-                        "checkpoint": str(checkpoint),
-                        "inference_seconds": inference_seconds,
-                    },
+                    log_path=candidate_log,
                 )
-                record["evaluation_wall_seconds"] = time.perf_counter() - started
-                ArtifactManager.append_jsonl(output, record)
+                checkpoint = (
+                    Path(checkpoint_directory)
+                    / f"{algorithm}-seed-{seed}.json"
+                )
+                if not checkpoint.is_file():
+                    raise FileNotFoundError(
+                        f"Missing {algorithm} checkpoint for seed {seed}: "
+                        f"{checkpoint}"
+                    )
+                agent = load_agent(
+                    algorithm,
+                    checkpoint,
+                    environment.observation_dim,
+                    environment.action_space.n,
+                    seed,
+                    agents_path,
+                )
+                for program in programs:
+                    observation, _ = environment.reset(
+                        seed=seed, options={"program_id": program.program_id}
+                    )
+                    inference_seconds = 0.0
+                    started = time.perf_counter()
+                    while True:
+                        decision_started = time.perf_counter()
+                        if algorithm == "ppo":
+                            action, _, _ = agent.act(
+                                observation, deterministic=True
+                            )
+                        elif algorithm in {"dqn", "double_dqn"}:
+                            action = agent.select_action(
+                                observation, explore=False
+                            )
+                        else:
+                            action = agent.select_action(
+                                observation,
+                                tuple(range(environment.action_space.n)),
+                            )
+                        inference_seconds += (
+                            time.perf_counter() - decision_started
+                        )
+                        observation, _, terminated, truncated, _ = environment.step(
+                            action
+                        )
+                        if terminated or truncated:
+                            break
+                    record = result_record(
+                        method=algorithm,
+                        seed=seed,
+                        metrics=None,
+                        program=program,
+                        environment=environment,
+                        reference=environment.reference_metrics,
+                        metadata={
+                            "checkpoint": str(checkpoint),
+                            "inference_seconds": inference_seconds,
+                            "search_budget_seconds": float(budget),
+                        },
+                    )
+                    record["search_budget_seconds"] = float(budget)
+                    record["evaluation_wall_seconds"] = (
+                        time.perf_counter() - started
+                    )
+                    ArtifactManager.append_jsonl(output, record)
     return output
 
 
@@ -147,6 +184,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--algorithms", default="ppo,dqn,double_dqn")
     parser.add_argument("--seeds", default="7,17,29,41,53")
+    parser.add_argument("--budgets", default="0.1,0.25,0.5,1.0")
     parser.add_argument(
         "--output", default="experiments/results/agents.jsonl"
     )
@@ -159,6 +197,11 @@ def main() -> None:
         evaluate_agents(
             algorithms=algorithms,
             seeds=seeds,
+            budgets=tuple(
+                float(value)
+                for value in arguments.budgets.split(",")
+                if value
+            ),
             output_path=arguments.output,
         )
     )

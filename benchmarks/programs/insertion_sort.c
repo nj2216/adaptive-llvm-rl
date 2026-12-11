@@ -1,11 +1,14 @@
 #include <stdio.h>
 
-#define N 4096
+#ifndef WORKLOAD_SCALE
+#define WORKLOAD_SCALE 1
+#endif
+#define N (8192 * WORKLOAD_SCALE)
 
 int main(void) {
   static int values[N];
   for (int i = 0; i < N; ++i) {
-    values[i] = (i * 1103515245 + 12345) & 0x7fff;
+    values[i] = (int)(((unsigned)i * 1103515245u + 12345u) & 0x7fffu);
   }
   for (int i = 1; i < N; ++i) {
     int value = values[i];

@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 import random
 import shutil
+import time
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,6 +26,7 @@ from .spaces import Box, Discrete, GymEnv, encode_observation
 class EnvironmentSettings:
     max_actions: int
     compilation_budget_seconds: float
+    terminal_bonus: float
     invalid_action_penalty: float
     timeout_penalty: float
     incorrect_candidate_penalty: float
@@ -45,6 +47,7 @@ class EnvironmentSettings:
         return cls(
             max_actions=int(env["max_actions"]),
             compilation_budget_seconds=float(env["compilation_budget_seconds"]),
+            terminal_bonus=float(env.get("terminal_bonus", 0.0)),
             invalid_action_penalty=float(env["invalid_action_penalty"]),
             timeout_penalty=float(env["timeout_penalty"]),
             incorrect_candidate_penalty=float(env["incorrect_candidate_penalty"]),
@@ -64,6 +67,7 @@ class EnvironmentSettings:
         values = {
             "max_actions": self.max_actions,
             "compilation_budget_seconds": self.compilation_budget_seconds,
+            "terminal_bonus": self.terminal_bonus,
             "invalid_action_penalty": self.invalid_action_penalty,
             "timeout_penalty": self.timeout_penalty,
             "incorrect_candidate_penalty": self.incorrect_candidate_penalty,
@@ -129,7 +133,7 @@ class LLVMOptimizationEnv(GymEnv):
             2 * self.feature_dim
             + self.pass_action_count
             + len(self.action_names)
-            + 3
+            + 6
         )
         self.normalizer = normalizer or ObservationNormalizer.identity(self.observation_dim)
         self.action_space = Discrete(len(self.action_names), seed=seed)
@@ -182,12 +186,22 @@ class LLVMOptimizationEnv(GymEnv):
         self.episode_id = ""
         self.episode_evaluations = 0
         self.episode_failures = 0
+        self.episode_started_wall = 0.0
+        self.last_action_success = 0.0
+        self.last_action_changed = 0.0
+        self.last_remark_count = 0.0
 
     def seed(self, seed: int | None = None) -> list[int | None]:
         self.random.seed(seed)
         if hasattr(self.action_space, "seed"):
             self.action_space.seed(seed)
         return [seed]
+
+    @property
+    def episode_wall_seconds(self) -> float:
+        if self.episode_started_wall <= 0.0:
+            return 0.0
+        return max(0.0, time.perf_counter() - self.episode_started_wall)
 
     def _cycle_program(self, program_id: str | None) -> BenchmarkSpec:
         selected = program_id or self.random.choice(self.program_ids)
@@ -203,6 +217,7 @@ class LLVMOptimizationEnv(GymEnv):
         if seed is not None:
             self.random.seed(seed)
         self._reset_episode_state()
+        self.episode_started_wall = time.perf_counter()
         requested_program = (options or {}).get("program_id")
         self.program = self._cycle_program(requested_program)
         self.episode_id = f"{self.program.program_id}-{uuid.uuid4().hex[:10]}"
@@ -242,12 +257,7 @@ class LLVMOptimizationEnv(GymEnv):
         self.initial_raw_features = self.raw_features
         self.previous_raw_features = self.raw_features
         self.best_metrics = self.reference_metrics
-        self.best_score = self.settings.weights.scalar_quality(
-            self.reference_metrics,
-            self.reference_metrics,
-            0.0,
-            self.settings.compilation_budget_seconds,
-        )
+        self.best_score = 0.0
         self.best_bitcode = self.episode_directory / "best.bc"
         shutil.copy2(input_path, self.best_bitcode)
         return self._observation(), self._info()
@@ -278,11 +288,17 @@ class LLVMOptimizationEnv(GymEnv):
             / max(self.settings.compilation_budget_seconds, 1e-12),
             1.0,
         )
+        compiler_feedback = [
+            self.last_action_success,
+            self.last_action_changed,
+            self.last_remark_count,
+        ]
         return (
             features
             + deltas
             + history
             + previous_action
+            + compiler_feedback
             + [step_fraction, compile_fraction, 1.0 - compile_fraction]
         )
 
@@ -330,11 +346,27 @@ class LLVMOptimizationEnv(GymEnv):
 
         action = int(action)
         if action == self.stop_action:
-            return self._observation(), 0.0, True, False, {
+            remaining = 1.0 - min(
+                1.0,
+                self.cumulative_compilation_seconds
+                / max(self.settings.compilation_budget_seconds, 1e-12),
+            )
+            reward = self.reward.terminal(
+                self.reference_metrics,
+                self.best_metrics,
+                remaining,
+                self.settings.terminal_bonus,
+            )
+            info = {
                 **self._info(),
                 "stopped": True,
+                "terminal_reward": reward,
+                "remaining_budget_fraction": remaining,
             }
+            self._append_transition(action, reward, True, False, info)
+            return self._observation(), reward, True, False, info
 
+        pre_action_state = self._raw_observation()
         previous_metrics = self.current_metrics
         output = (
             self.episode_directory
@@ -353,6 +385,12 @@ class LLVMOptimizationEnv(GymEnv):
         )
         self.cumulative_pass_seconds += result.elapsed_seconds
         self.cumulative_compilation_seconds += result.elapsed_seconds
+        self.last_action_success = float(result.success)
+        self.last_action_changed = float(bool(result.changed))
+        self.last_remark_count = min(
+            1.0,
+            sum("remark:" in line for line in result.stderr.splitlines()) / 10.0,
+        )
         if not result.success:
             self.episode_failures += 1
             self.current_bitcode = self.current_bitcode
@@ -361,7 +399,9 @@ class LLVMOptimizationEnv(GymEnv):
                 if "timed out" in (result.error or "")
                 else self.settings.invalid_action_penalty
             )
-            return self._finalize_failure(penalty, result.as_dict())
+            return self._finalize_failure(
+                penalty, result.as_dict(), pre_action_state
+            )
 
         metrics = self.runner.evaluate_bitcode(
             self.program,
@@ -382,6 +422,7 @@ class LLVMOptimizationEnv(GymEnv):
             return self._finalize_failure(
                 self.settings.incorrect_candidate_penalty,
                 metrics.as_dict(),
+                pre_action_state,
             )
 
         self.previous_raw_features = self.raw_features
@@ -389,7 +430,7 @@ class LLVMOptimizationEnv(GymEnv):
         self.current_bitcode = output
         self.current_metrics = metrics
         reward = self.reward.incremental(
-            previous_metrics, metrics, incremental_seconds
+            self.reference_metrics, previous_metrics, metrics, incremental_seconds
         )
         score = self.settings.weights.scalar_quality(
             metrics,
@@ -430,11 +471,16 @@ class LLVMOptimizationEnv(GymEnv):
             "verifier_success": result.verifier_success,
             "correctness": True,
         }
-        self._append_transition(action, reward, terminated, truncated, info)
+        self._append_transition(
+            action, reward, terminated, truncated, info, pre_action_state
+        )
         return self._observation(), reward, terminated, truncated, info
 
     def _finalize_failure(
-        self, penalty: float, failure: dict[str, Any]
+        self,
+        penalty: float,
+        failure: dict[str, Any],
+        pre_action_state: Sequence[float],
     ) -> tuple[list[float], float, bool, bool, dict[str, Any]]:
         truncated = (
             self.steps >= self.settings.max_actions
@@ -449,7 +495,12 @@ class LLVMOptimizationEnv(GymEnv):
         }
         self.previous_raw_features = self.raw_features
         self._append_transition(
-            self.actions_taken[-1], penalty, False, truncated, info
+            self.actions_taken[-1],
+            penalty,
+            False,
+            truncated,
+            info,
+            pre_action_state,
         )
         return self._observation(), penalty, False, truncated, info
 
@@ -460,6 +511,7 @@ class LLVMOptimizationEnv(GymEnv):
         terminated: bool,
         truncated: bool,
         info: dict[str, Any],
+        pre_action_state: Sequence[float] | None = None,
     ) -> None:
         if self.log_path is None:
             return
@@ -471,6 +523,12 @@ class LLVMOptimizationEnv(GymEnv):
                 "step": self.steps,
                 "action_id": action,
                 "action_name": self.action_names[action],
+                "pre_action_state": list(
+                    pre_action_state
+                    if pre_action_state is not None
+                    else self._raw_observation()
+                ),
+                "post_action_state": self._raw_observation(),
                 "reward": reward,
                 "terminated": terminated,
                 "truncated": truncated,
