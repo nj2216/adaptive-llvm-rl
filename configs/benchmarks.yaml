@@ -1,0 +1,48 @@
+defaults:
+  warmup_runs: 1
+  timed_runs: 3
+  timeout_seconds: 10
+
+programs:
+  - id: matrix-multiply
+    source: benchmarks/programs/matrix_multiply.c
+    family: polybench-like-numerical
+    split: train
+  - id: jacobi-stencil
+    source: benchmarks/programs/jacobi_stencil.c
+    family: polybench-like-numerical
+    split: train
+  - id: vector-reduction
+    source: benchmarks/programs/vector_reduction.c
+    family: numerical
+    split: train
+  - id: insertion-sort
+    source: benchmarks/programs/insertion_sort.c
+    family: consumer
+    split: validation
+  - id: fibonacci-dp
+    source: benchmarks/programs/fibonacci_dp.c
+    family: dynamic-programming
+    split: test
+  - id: prime-count
+    source: benchmarks/programs/prime_count.c
+    family: integer-control
+    split: test
+  - id: polybench-jacobi-2d
+    sources:
+      - benchmarks/vendor/polybench/stencils/jacobi-2d/jacobi-2d.c
+      - benchmarks/vendor/polybench/utilities/polybench.c
+    family: polybench
+    split: external
+    include_dirs:
+      - benchmarks/vendor/polybench/utilities
+    defines:
+      - SMALL_DATASET
+    libraries:
+      - -lm
+  - id: mibench-qsort-small
+    source: benchmarks/vendor/mibench/automotive/qsort/qsort_small.c
+    family: mibench
+    split: external
+    arguments:
+      - benchmarks/vendor/mibench/automotive/qsort/input_small.dat

@@ -1,0 +1,19 @@
+environment:
+  max_actions: 6
+  compilation_budget_seconds: 1.5
+  invalid_action_penalty: -2.0
+  timeout_penalty: -2.0
+  incorrect_candidate_penalty: -3.0
+  use_dynamic_features: true
+  use_pass_history: true
+  feature_schema_version: 1
+
+reward:
+  runtime_weight: 0.5
+  size_weight: 0.3
+  compilation_weight: 0.2
+
+measurement:
+  warmup_runs: 1
+  timed_runs: 3
+  timeout_seconds: 10

@@ -1,0 +1,105 @@
+# Adaptive Multi-Objective LLVM Reinforcement Learning
+
+AMO-LLVM is a reproducible compiler-systems research prototype for adaptive
+LLVM pass selection. A C++ LLVM 18 New Pass Manager plugin extracts 23 dynamic
+IR features after each action. A Gymnasium-compatible Python environment applies
+one real optimization pass, verifies it, links an executable, differentially
+checks deterministic output, and records runtime, code size, compilation time,
+search cost, and the best valid candidate.
+
+The repository implements PPO, replay DQN, explicit Double DQN, LLVM `-O0/-O2/
+-O3/-Oz`, random selection, a fixed heuristic, and fixed-budget random search.
+All experiments use the same action and reward definitions. The supplied
+five-seed study uses 3 local training programs, 3 held-out local programs, one
+PolyBench/C 4.2.1 workload, and one MiBench workload.
+
+## Current result
+
+All 170 main evaluation candidates and all 24 ablation candidates passed LLVM
+verification and differential correctness tests. On the five-program evaluation
+set, PPO, DQN, and Double DQN had geometric-mean `-O0` speedups of **1.082**,
+**1.081**, and **1.078**, versus **1.427** for `-O2`. Exact paired tests were
+not significant after Holm correction. Fixed-budget random search reached
+**1.358**, but used about **47.8 candidate evaluations per program** versus
+about **5.4–5.6** for the learned methods. These results are small-corpus
+negative/inconclusive findings, not evidence of general RL superiority.
+
+See [`docs/experimental_results.md`](docs/experimental_results.md) and the
+generated [`reports`](reports).
+
+## Toolchain
+
+The implementation is pinned to:
+
+- Ubuntu 24.04.5
+- LLVM, Clang, opt: 18.1.3
+- CMake 3.28.3, Ninja 1.11.1
+- Python 3.12.3
+- PyYAML 6.0.1
+
+Ubuntu's package repositories provided LLVM 18.1.3 rather than the plan's
+initial 18.1.8 target. The compiler version is enforced by CMake.
+
+## Build and verify
+
+```bash
+cmake -S . -B build -G Ninja \
+  -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+  -DLLVM_DIR=/usr/lib/llvm-18/lib/cmake/llvm
+cmake --build build --parallel 2
+python3 -m unittest discover -v
+```
+
+The RL implementation deliberately uses explicit, small pure-Python networks
+and a standard-library/stateless dependency graph. This avoids a GPU or large
+deep-learning wheel and makes the Double DQN target directly inspectable.
+
+## Fetch optional upstream benchmark sources
+
+```bash
+benchmarks/fetch_suites.sh
+```
+
+This checks out pinned PolyBench/C and MiBench commits; cBench acquisition is
+documented as unavailable and is covered under limitations. Upstream source is
+not vendored into the repository.
+
+## Reproduce the study
+
+```bash
+python3 -m experiments.prepare_normalization
+python3 -m experiments.run_experiments
+python3 -m experiments.run_ablations
+python3 -m evaluation.statistical_analysis
+python3 -m evaluation.generate_figures
+```
+
+Main raw results are under `experiments/results/`, configuration and tool
+hashes are in `experiments/results/manifest.json`, transition/training logs are
+under `experiments/transitions/` and `experiments/logs/`, and model checkpoints
+are under `experiments/checkpoints/`.
+
+## Repository map
+
+```text
+llvm/          C++ dynamic feature plugin
+environment/   LLVM execution, correctness, measurement, MDP, reward
+agents/        PPO, DQN, Double DQN, training entry points
+benchmarks/    local programs and pinned upstream suite metadata
+configs/       compiler, environment, agent, benchmark, experiment config
+experiments/   normalization, study, ablation orchestration, saved data
+evaluation/    baselines, evaluation, statistics, generated SVGs
+tests/         unit and integration tests
+docs/          architecture, methodology, results, limitations, outline
+```
+
+## Documentation
+
+- [`docs/research_plan.md`](docs/research_plan.md)
+- [`docs/environment_setup.md`](docs/environment_setup.md)
+- [`docs/system_architecture.md`](docs/system_architecture.md)
+- [`docs/implementation_details.md`](docs/implementation_details.md)
+- [`docs/experiment_log.md`](docs/experiment_log.md)
+- [`docs/experimental_results.md`](docs/experimental_results.md)
+- [`docs/limitations.md`](docs/limitations.md)
+- [`docs/research_paper_outline.md`](docs/research_paper_outline.md)

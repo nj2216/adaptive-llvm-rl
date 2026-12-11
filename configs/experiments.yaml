@@ -1,0 +1,23 @@
+study:
+  title: "Adaptive multi-objective LLVM compiler optimization"
+  seeds:
+    - 7
+    - 17
+    - 29
+    - 41
+    - 53
+  random_search_trials: 8
+  evaluation_splits:
+    - validation
+    - test
+    - external
+  algorithms:
+    - ppo
+    - dqn
+    - double_dqn
+  baseline_levels:
+    - O0
+    - O2
+    - O3
+    - Oz
+  evaluation_repeats: 3
