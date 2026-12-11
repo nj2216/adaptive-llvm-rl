@@ -1250,7 +1250,7 @@ Build that foundation first. Then the PPO, DQN, and Double DQN comparison will b
   external programs, five RL seeds, 12 episodes per training run, and
   three timed evaluation samples. This is a pilot-scale, CPU-limited study.
 - All 170 main and 24 ablation summary records passed verifier and differential
-  correctness checks. The raw log retains 1,889 pass attempts, including five
+  correctness checks. The raw log retains 1,895 pass attempts, including five
   safely rejected failures, and all 200 random-search trials. The learned
   methods did not outperform LLVM `-O2`; statistical comparisons were
   inconclusive. No novelty or superiority claim is made.

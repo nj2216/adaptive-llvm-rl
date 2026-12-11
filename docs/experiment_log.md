@@ -83,12 +83,12 @@ python3 -m experiments.run_experiments
 ```
 
 Configured seeds: 7, 17, 29, 41, 53. Each algorithm trained for 12 episodes.
-The final implementation-rerun finished in **611.22 s**, producing:
+The final implementation-rerun finished in **618.59 s**, producing:
 
 - 95 baseline/search evaluation rows,
 - 75 agent evaluation rows,
 - 200 retained random-search trial rows,
-- 1,889 baseline/agent pass-attempt records (1,884 successful measurements
+- 1,895 baseline/agent pass-attempt records (1,890 successful measurements
   and five safely rejected failures),
 - 15 main checkpoints,
 - 180 selected-seed training rows,
@@ -96,7 +96,7 @@ The final implementation-rerun finished in **611.22 s**, producing:
 
 The manifest records source/configuration/benchmark/plugin hashes, version
 18.1.3, platform, the clean Git revision
-`92e9bc80fc7e318ddface6bc2a4bc5de38b90edd`, and per-seed training costs. Raw
+`573621380bce9a974861065f87483912ecacb57e`, and per-seed training costs. Raw
 files are
 `experiments/results/baselines.jsonl` and
 `experiments/results/agents.jsonl`; every search trial and candidate transition
