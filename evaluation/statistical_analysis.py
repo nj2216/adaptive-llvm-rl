@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import itertools
 import json
 import math
 import random
@@ -183,16 +182,21 @@ def wilcoxon_signed_rank_exact(values: Sequence[float]) -> tuple[float, float]:
     observed_positive = sum(rank for rank, item in zip(ranks, ordered) if item[2])
     total_rank = sum(ranks)
     observed = min(observed_positive, total_rank - observed_positive)
-    less_equal = 0
-    total = 1 << len(ordered)
-    for signs in itertools.product((False, True), repeat=len(ordered)):
-        positive = sum(
-            rank for rank, sign in zip(ranks, signs) if sign
-        )
-        candidate = min(positive, total_rank - positive)
-        if candidate <= observed:
-            less_equal += 1
-    return observed, less_equal / total
+    # Tied ranks can be half-integers; doubling keeps subset sums integral.
+    scaled_ranks = [int(rank * 2) for rank in ranks]
+    counts = [1] + [0] * sum(scaled_ranks)
+    reachable = 0
+    for rank in scaled_ranks:
+        for subtotal in range(reachable, -1, -1):
+            counts[subtotal + rank] += counts[subtotal]
+        reachable += rank
+    observed_scaled = int(observed * 2)
+    less_equal = sum(
+        count
+        for subtotal, count in enumerate(counts)
+        if min(subtotal, reachable - subtotal) <= observed_scaled
+    )
+    return observed, less_equal / (1 << len(ordered))
 
 
 def paired_tests(

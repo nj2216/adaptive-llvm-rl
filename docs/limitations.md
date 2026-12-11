@@ -10,6 +10,8 @@
   factorial or statistically powered analysis.
 - Exact p-values are computed for five paired programs. Wide/nonparametric
   uncertainty is retained and no trend is labeled significant.
+  The exact signed-rank calculation uses the rank-sum distribution rather
+  than enumerating every sign assignment, allowing larger paired suites.
 
 ## Hardware and measurement
 
