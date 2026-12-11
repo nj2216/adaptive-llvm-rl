@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "gvn",
+  "pipeline": "gvn",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-29/insertion-sort-1ac3c6495d/step-005-instcombine.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-29/insertion-sort-1ac3c6495d/step-006-gvn.bc",
+  "elapsed_seconds": 0.026338238000107594,
+  "verifier_success": true,
+  "changed": true,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

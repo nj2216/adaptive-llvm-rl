@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "simplifycfg",
+  "pipeline": "simplifycfg",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-41/polybench-jacobi-2d-92654aab1e/step-000-input.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-41/polybench-jacobi-2d-92654aab1e/step-001-simplifycfg.bc",
+  "elapsed_seconds": 0.022671212999966883,
+  "verifier_success": true,
+  "changed": true,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

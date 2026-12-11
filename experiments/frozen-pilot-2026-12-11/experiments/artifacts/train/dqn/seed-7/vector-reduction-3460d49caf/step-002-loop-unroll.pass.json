@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "loop-unroll",
+  "pipeline": "loop-unroll",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/train/dqn/seed-7/vector-reduction-3460d49caf/step-001-simplifycfg.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/train/dqn/seed-7/vector-reduction-3460d49caf/step-002-loop-unroll.bc",
+  "elapsed_seconds": 0.02403538999999455,
+  "verifier_success": true,
+  "changed": false,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

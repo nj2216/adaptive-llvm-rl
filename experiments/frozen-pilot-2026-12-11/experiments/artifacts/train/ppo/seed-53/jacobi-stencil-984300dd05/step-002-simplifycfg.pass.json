@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "simplifycfg",
+  "pipeline": "simplifycfg",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/train/ppo/seed-53/jacobi-stencil-984300dd05/step-001-gvn.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/train/ppo/seed-53/jacobi-stencil-984300dd05/step-002-simplifycfg.bc",
+  "elapsed_seconds": 0.02657870500001991,
+  "verifier_success": true,
+  "changed": false,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

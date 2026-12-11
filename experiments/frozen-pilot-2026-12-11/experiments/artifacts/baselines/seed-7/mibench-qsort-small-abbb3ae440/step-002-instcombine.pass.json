@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "instcombine",
+  "pipeline": "instcombine",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-7/mibench-qsort-small-abbb3ae440/step-001-licm.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-7/mibench-qsort-small-abbb3ae440/step-002-instcombine.bc",
+  "elapsed_seconds": 0.02728693399990334,
+  "verifier_success": true,
+  "changed": true,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

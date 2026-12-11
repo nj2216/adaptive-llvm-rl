@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "loop-vectorize",
+  "pipeline": "loop-vectorize",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/train/double_dqn/seed-17/jacobi-stencil-4d4d88b9b0/step-003-licm.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/train/double_dqn/seed-17/jacobi-stencil-4d4d88b9b0/step-004-loop-vectorize.bc",
+  "elapsed_seconds": 0.025672487000065303,
+  "verifier_success": true,
+  "changed": true,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

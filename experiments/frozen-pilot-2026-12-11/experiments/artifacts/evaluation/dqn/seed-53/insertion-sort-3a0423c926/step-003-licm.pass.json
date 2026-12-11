@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "licm",
+  "pipeline": "licm",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/evaluation/dqn/seed-53/insertion-sort-3a0423c926/step-002-licm.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/evaluation/dqn/seed-53/insertion-sort-3a0423c926/step-003-licm.bc",
+  "elapsed_seconds": 0.027043706999847927,
+  "verifier_success": true,
+  "changed": false,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

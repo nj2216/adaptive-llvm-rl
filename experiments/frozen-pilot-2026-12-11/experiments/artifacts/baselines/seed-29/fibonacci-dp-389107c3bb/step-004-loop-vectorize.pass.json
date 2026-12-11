@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "loop-vectorize",
+  "pipeline": "loop-vectorize",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-29/fibonacci-dp-389107c3bb/step-003-instcombine.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-29/fibonacci-dp-389107c3bb/step-004-loop-vectorize.bc",
+  "elapsed_seconds": 0.022122890999980882,
+  "verifier_success": true,
+  "changed": false,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

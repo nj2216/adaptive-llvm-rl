@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "sroa",
+  "pipeline": "sroa",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/train/ppo/seed-1/jacobi-stencil-ddc3100c3d/step-001-licm.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/train/ppo/seed-1/jacobi-stencil-ddc3100c3d/step-002-sroa.bc",
+  "elapsed_seconds": 0.04236702800017156,
+  "verifier_success": true,
+  "changed": true,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "gvn",
+  "pipeline": "gvn",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-53/fibonacci-dp-640389f329/step-003-sroa.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-53/fibonacci-dp-640389f329/step-004-gvn.bc",
+  "elapsed_seconds": 0.024390825000182303,
+  "verifier_success": true,
+  "changed": true,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

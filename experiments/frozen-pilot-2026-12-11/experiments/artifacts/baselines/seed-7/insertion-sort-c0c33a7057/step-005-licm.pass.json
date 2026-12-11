@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "licm",
+  "pipeline": "licm",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-7/insertion-sort-c0c33a7057/step-004-simplifycfg.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-7/insertion-sort-c0c33a7057/step-005-licm.bc",
+  "elapsed_seconds": 0.03584071000000222,
+  "verifier_success": true,
+  "changed": true,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

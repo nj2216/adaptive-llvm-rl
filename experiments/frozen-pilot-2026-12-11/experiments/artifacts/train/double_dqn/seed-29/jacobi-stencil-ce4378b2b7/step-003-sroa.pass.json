@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "sroa",
+  "pipeline": "sroa",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/train/double_dqn/seed-29/jacobi-stencil-ce4378b2b7/step-002-loop-unroll.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/train/double_dqn/seed-29/jacobi-stencil-ce4378b2b7/step-003-sroa.bc",
+  "elapsed_seconds": 0.025268543000038335,
+  "verifier_success": true,
+  "changed": true,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

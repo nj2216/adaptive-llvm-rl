@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "instcombine",
+  "pipeline": "instcombine",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-41/prime-count-16079d3f5c/step-005-loop-unroll.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-41/prime-count-16079d3f5c/step-006-instcombine.bc",
+  "elapsed_seconds": 0.030299778999960836,
+  "verifier_success": true,
+  "changed": true,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "simplifycfg",
+  "pipeline": "simplifycfg",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/normalization/jacobi-stencil-cb5516e360/step-000-input.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/normalization/jacobi-stencil-cb5516e360/step-001-simplifycfg.bc",
+  "elapsed_seconds": 0.02808092299994769,
+  "verifier_success": true,
+  "changed": true,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

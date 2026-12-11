@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "sroa",
+  "pipeline": "sroa",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-7/polybench-jacobi-2d-ef07601aeb/step-000-input.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-7/polybench-jacobi-2d-ef07601aeb/step-001-sroa.bc",
+  "elapsed_seconds": 0.05717324700003701,
+  "verifier_success": true,
+  "changed": true,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

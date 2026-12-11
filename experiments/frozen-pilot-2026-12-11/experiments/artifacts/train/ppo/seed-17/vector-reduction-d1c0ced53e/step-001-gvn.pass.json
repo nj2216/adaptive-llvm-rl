@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "gvn",
+  "pipeline": "gvn",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/train/ppo/seed-17/vector-reduction-d1c0ced53e/step-000-input.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/train/ppo/seed-17/vector-reduction-d1c0ced53e/step-001-gvn.bc",
+  "elapsed_seconds": 0.026781461000041418,
+  "verifier_success": true,
+  "changed": true,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

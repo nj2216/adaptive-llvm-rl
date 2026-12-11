@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "licm",
+  "pipeline": "licm",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/evaluation/ppo/seed-53/mibench-qsort-small-0f15233888/step-002-simplifycfg.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/evaluation/ppo/seed-53/mibench-qsort-small-0f15233888/step-003-licm.bc",
+  "elapsed_seconds": 0.044523117000153434,
+  "verifier_success": true,
+  "changed": true,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

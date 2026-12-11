@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "simplifycfg",
+  "pipeline": "simplifycfg",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-53/mibench-qsort-small-75837336a6/step-001-licm.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-53/mibench-qsort-small-75837336a6/step-002-simplifycfg.bc",
+  "elapsed_seconds": 0.0315074770001047,
+  "verifier_success": true,
+  "changed": true,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

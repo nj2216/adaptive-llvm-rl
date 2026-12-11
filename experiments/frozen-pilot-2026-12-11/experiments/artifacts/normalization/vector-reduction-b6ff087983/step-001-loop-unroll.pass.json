@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "loop-unroll",
+  "pipeline": "loop-unroll",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/normalization/vector-reduction-b6ff087983/step-000-input.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/normalization/vector-reduction-b6ff087983/step-001-loop-unroll.bc",
+  "elapsed_seconds": 0.030519259000016064,
+  "verifier_success": true,
+  "changed": true,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

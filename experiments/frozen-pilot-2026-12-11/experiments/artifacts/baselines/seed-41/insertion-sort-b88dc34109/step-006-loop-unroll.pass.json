@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "loop-unroll",
+  "pipeline": "loop-unroll",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-41/insertion-sort-b88dc34109/step-005-licm.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-41/insertion-sort-b88dc34109/step-006-loop-unroll.bc",
+  "elapsed_seconds": 0.023058735999939017,
+  "verifier_success": true,
+  "changed": true,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

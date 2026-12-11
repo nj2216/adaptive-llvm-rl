@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "instcombine",
+  "pipeline": "instcombine",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-7/insertion-sort-c2780e086b/step-003-sroa.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-7/insertion-sort-c2780e086b/step-004-instcombine.bc",
+  "elapsed_seconds": 0.02464141300015399,
+  "verifier_success": true,
+  "changed": true,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

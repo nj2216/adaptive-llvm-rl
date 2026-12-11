@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "instcombine",
+  "pipeline": "instcombine",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/train/double_dqn/seed-29/jacobi-stencil-252c09c588/step-005-sroa.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/train/double_dqn/seed-29/jacobi-stencil-252c09c588/step-006-instcombine.bc",
+  "elapsed_seconds": 0.02485190800007331,
+  "verifier_success": true,
+  "changed": true,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

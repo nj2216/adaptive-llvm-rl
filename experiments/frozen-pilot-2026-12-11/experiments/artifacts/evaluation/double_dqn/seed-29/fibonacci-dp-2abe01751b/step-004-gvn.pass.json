@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "gvn",
+  "pipeline": "gvn",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/evaluation/double_dqn/seed-29/fibonacci-dp-2abe01751b/step-003-gvn.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/evaluation/double_dqn/seed-29/fibonacci-dp-2abe01751b/step-004-gvn.bc",
+  "elapsed_seconds": 0.026729240000122445,
+  "verifier_success": true,
+  "changed": false,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

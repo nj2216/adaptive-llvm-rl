@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "sroa",
+  "pipeline": "sroa",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-7/insertion-sort-a1a36e5d6e/step-002-gvn.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-7/insertion-sort-a1a36e5d6e/step-003-sroa.bc",
+  "elapsed_seconds": 0.033199180999872624,
+  "verifier_success": true,
+  "changed": true,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

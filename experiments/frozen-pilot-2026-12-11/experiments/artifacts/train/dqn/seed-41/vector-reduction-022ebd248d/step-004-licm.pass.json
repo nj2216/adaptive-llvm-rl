@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "licm",
+  "pipeline": "licm",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/train/dqn/seed-41/vector-reduction-022ebd248d/step-003-loop-unroll.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/train/dqn/seed-41/vector-reduction-022ebd248d/step-004-licm.bc",
+  "elapsed_seconds": 0.02815318800003297,
+  "verifier_success": true,
+  "changed": false,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

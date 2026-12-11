@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "simplifycfg",
+  "pipeline": "simplifycfg",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/evaluation/ppo/seed-41/prime-count-ea5c3fa66d/step-000-input.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/evaluation/ppo/seed-41/prime-count-ea5c3fa66d/step-001-simplifycfg.bc",
+  "elapsed_seconds": 0.029603820999909658,
+  "verifier_success": true,
+  "changed": true,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "sroa",
+  "pipeline": "sroa",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/evaluation/ppo/seed-17/insertion-sort-fea4e83713/step-002-sroa.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/evaluation/ppo/seed-17/insertion-sort-fea4e83713/step-003-sroa.bc",
+  "elapsed_seconds": 0.023366411999859338,
+  "verifier_success": true,
+  "changed": false,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

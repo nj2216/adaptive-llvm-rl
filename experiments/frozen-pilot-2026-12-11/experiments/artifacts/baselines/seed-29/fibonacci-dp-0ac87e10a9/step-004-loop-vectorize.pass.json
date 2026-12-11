@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "loop-vectorize",
+  "pipeline": "loop-vectorize",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-29/fibonacci-dp-0ac87e10a9/step-003-licm.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-29/fibonacci-dp-0ac87e10a9/step-004-loop-vectorize.bc",
+  "elapsed_seconds": 0.02741666399992937,
+  "verifier_success": true,
+  "changed": false,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

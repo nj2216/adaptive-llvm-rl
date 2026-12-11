@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "instcombine",
+  "pipeline": "instcombine",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/train/dqn/seed-29/matrix-multiply-b3cf044c70/step-003-simplifycfg.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/train/dqn/seed-29/matrix-multiply-b3cf044c70/step-004-instcombine.bc",
+  "elapsed_seconds": 0.024656554000102915,
+  "verifier_success": true,
+  "changed": true,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

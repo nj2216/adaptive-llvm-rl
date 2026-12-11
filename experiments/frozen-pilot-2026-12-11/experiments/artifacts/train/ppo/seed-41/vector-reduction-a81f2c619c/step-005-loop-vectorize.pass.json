@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "loop-vectorize",
+  "pipeline": "loop-vectorize",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/train/ppo/seed-41/vector-reduction-a81f2c619c/step-004-loop-vectorize.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/train/ppo/seed-41/vector-reduction-a81f2c619c/step-005-loop-vectorize.bc",
+  "elapsed_seconds": 0.0405164619999141,
+  "verifier_success": true,
+  "changed": false,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

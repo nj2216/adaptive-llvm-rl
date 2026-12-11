@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "sroa",
+  "pipeline": "sroa",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/evaluation/double_dqn/seed-17/fibonacci-dp-abe38c12fc/step-005-sroa.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/evaluation/double_dqn/seed-17/fibonacci-dp-abe38c12fc/step-006-sroa.bc",
+  "elapsed_seconds": 0.02408912800001417,
+  "verifier_success": true,
+  "changed": false,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

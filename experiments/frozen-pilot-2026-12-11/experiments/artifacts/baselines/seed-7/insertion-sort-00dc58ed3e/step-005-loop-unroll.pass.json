@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "loop-unroll",
+  "pipeline": "loop-unroll",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-7/insertion-sort-00dc58ed3e/step-004-gvn.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/baselines/seed-7/insertion-sort-00dc58ed3e/step-005-loop-unroll.bc",
+  "elapsed_seconds": 0.03615810699989197,
+  "verifier_success": true,
+  "changed": true,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

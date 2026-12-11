@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "action": "loop-vectorize",
+  "pipeline": "loop-vectorize",
+  "input_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/evaluation/ppo/seed-41/polybench-jacobi-2d-ca29dd64ce/step-002-loop-vectorize.bc",
+  "output_path": "/home/jeevan/research-projects/adaptive-llvm-rl/experiments/artifacts/evaluation/ppo/seed-41/polybench-jacobi-2d-ca29dd64ce/step-003-loop-vectorize.bc",
+  "elapsed_seconds": 0.02312070700008917,
+  "verifier_success": true,
+  "changed": false,
+  "return_code": 0,
+  "stderr": "",
+  "error": null
+}

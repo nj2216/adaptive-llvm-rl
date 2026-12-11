@@ -1,0 +1,28 @@
+common:
+  hidden_size: 24
+  learning_rate: 0.003
+  gamma: 0.95
+  training_episodes: 12
+
+ppo:
+  gae_lambda: 0.9
+  clip_ratio: 0.2
+  entropy_coefficient: 0.01
+  value_coefficient: 0.5
+  update_epochs: 2
+
+dqn:
+  replay_capacity: 1024
+  batch_size: 12
+  target_update_interval: 20
+  epsilon_start: 1.0
+  epsilon_end: 0.08
+  epsilon_decay_steps: 180
+
+double_dqn:
+  replay_capacity: 1024
+  batch_size: 12
+  target_update_interval: 20
+  epsilon_start: 1.0
+  epsilon_end: 0.08
+  epsilon_decay_steps: 180

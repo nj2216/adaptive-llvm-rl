@@ -1,5 +1,18 @@
-ablation_seed: 97
+ablation_seeds:
+  - 7
+  - 17
+  - 29
+  - 41
+  - 53
 training_episodes_per_variant: 6
+evaluation_splits:
+  - validation
+reward_sweep_weights:
+  - [0.6, 0.4, 0.0]
+  - [0.57, 0.38, 0.05]
+  - [0.54, 0.36, 0.1]
+  - [0.48, 0.32, 0.2]
+  - [0.42, 0.28, 0.3]
 variants:
   - name: dynamic-full
     settings: {}
@@ -11,10 +24,25 @@ variants:
       use_pass_history: false
   - name: runtime-only
     weights: [1.0, 0.0, 0.0]
+  - name: runtime-plus-compilation
+    weights: [0.8, 0.0, 0.2]
   - name: size-only
     weights: [0.0, 1.0, 0.0]
-  - name: no-compilation-penalty
+  - name: penalty-0_00
     weights: [0.6, 0.4, 0.0]
+  - name: penalty-0_05
+    weights: [0.57, 0.38, 0.05]
+  - name: penalty-0_10
+    weights: [0.54, 0.36, 0.1]
+  - name: penalty-0_20
+    weights: [0.48, 0.32, 0.2]
+  - name: penalty-0_30
+    weights: [0.42, 0.28, 0.3]
+  - name: early-termination-incentive
+    settings:
+      early_termination_bonus: 0.05
+  - name: runtime-plus-size
+    weights: [0.7, 0.3, 0.0]
   - name: short-budget
     settings:
       max_actions: 3

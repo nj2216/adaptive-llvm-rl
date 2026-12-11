@@ -6,8 +6,10 @@ int main(void) {
     values[i] = values[i - 1] + values[i - 2];
   }
   unsigned long long checksum = 0;
-  for (int i = 0; i < 80; ++i) {
-    checksum += values[i] ^ (unsigned long long)(i * 31);
+  for (int repeat = 0; repeat < 10000; ++repeat) {
+    for (int i = 0; i < 80; ++i) {
+      checksum += (values[i] ^ (unsigned long long)(i * 31)) + repeat;
+    }
   }
   printf("%llu\n", checksum);
   return 0;

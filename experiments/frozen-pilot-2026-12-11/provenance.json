@@ -1,0 +1,16 @@
+{
+  "branch": "revised-experiments",
+  "base_commit": "a56355ff6e8d29519757981aad5fe26ea2f0058d",
+  "backup_path": "../adaptive-llvm-rl-pilot-backup-2026-12-11.tar.gz",
+  "backup_sha256": "79cc731de49c690bce8e2bc4e475bc62e4fd70d30f7d204f9e514405fd881e3b",
+  "frozen_at_utc": "2026-12-11",
+  "program_count": 22,
+  "splits": {
+    "train": 10,
+    "validation": 4,
+    "test": 6,
+    "external": 2
+  },
+  "tests": 15,
+  "notes": "This directory preserves the pre-run verification state and configuration snapshots. The external backup is a complete archive of the repository, including Git metadata, build outputs, raw records, reports, and figures."
+}

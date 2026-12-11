@@ -143,71 +143,146 @@ def training_chart(rows: Sequence[dict[str, str]], output_path: str | Path) -> P
     return output
 
 
+def confidence_bar_chart(
+    rows: Sequence[dict[str, str]], output_path: str | Path
+) -> Path:
+    width, left, top, bottom = 1000, 300, 70, 55
+    row_height = 36
+    height = top + row_height * len(rows) + bottom
+    low = min(float(row["speedup_ci95_low"]) for row in rows)
+    high = max(float(row["speedup_ci95_high"]) for row in rows)
+    span = max(high - low, 1e-9)
+    chart_width = width - left - 50
+    lines = svg_header(height=height, width=width, title="Runtime speedup with 95% program-bootstrap intervals")
+    for index, row in enumerate(rows):
+        y = top + index * row_height + 18
+        value = float(row["speedup_geomean"])
+        lower = float(row["speedup_ci95_low"])
+        upper = float(row["speedup_ci95_high"])
+        x = left + (value - low) / span * chart_width
+        x_low = left + (lower - low) / span * chart_width
+        x_high = left + (upper - low) / span * chart_width
+        lines.append(f'<text class="label" x="{left - 10}" y="{y + 4}" text-anchor="end">{html.escape(row["method"])}</text>')
+        lines.append(f'<line x1="{x_low:.2f}" y1="{y}" x2="{x_high:.2f}" y2="{y}" stroke="#2c3e50" stroke-width="2"/>')
+        lines.append(f'<line x1="{x_low:.2f}" y1="{y - 6}" x2="{x_low:.2f}" y2="{y + 6}" stroke="#2c3e50"/>')
+        lines.append(f'<line x1="{x_high:.2f}" y1="{y - 6}" x2="{x_high:.2f}" y2="{y + 6}" stroke="#2c3e50"/>')
+        lines.append(f'<circle cx="{x:.2f}" cy="{y}" r="5" fill="#e67e22"/>')
+        lines.append(f'<text class="value" x="{x_high + 8:.2f}" y="{y + 4}">{value:.3f}</text>')
+    lines.append("</svg>")
+    output = Path(output_path)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return output
+
+
+def budget_chart(rows: Sequence[dict[str, str]], output_path: str | Path) -> Path:
+    points: dict[str, list[tuple[float, float]]] = defaultdict(list)
+    for row in rows:
+        method = row["method"]
+        marker = "-B="
+        if marker not in method or not method.endswith("s"):
+            continue
+        prefix, budget = method.rsplit(marker, 1)
+        try:
+            points[prefix].append((float(budget[:-1]), float(row["speedup_geomean"])))
+        except ValueError:
+            continue
+    if not points:
+        return bar_chart(output_path, "Search budget versus performance", [("no budget records", 0.0)], label="Speedup")
+    width, height, left, top = 900, 560, 80, 70
+    chart_width, chart_height = 760, 400
+    all_x = sorted({point[0] for values in points.values() for point in values})
+    all_y = [point[1] for values in points.values() for point in values]
+    low_y, high_y = min(all_y), max(all_y)
+    y_span = max(high_y - low_y, 1e-6)
+    palette = ["#2874a6", "#c0392b", "#229954", "#8e44ad", "#d68910", "#566573"]
+    lines = svg_header(width, height, "Search compiler-time budget versus speedup")
+    for fraction in (0, 0.25, 0.5, 0.75, 1):
+        y = top + chart_height - fraction * chart_height
+        lines.append(f'<line class="grid" x1="{left}" y1="{y}" x2="{left + chart_width}" y2="{y}"/>')
+        lines.append(f'<text x="{left - 8}" y="{y + 4}" text-anchor="end">{low_y + fraction * y_span:.3f}</text>')
+    for index, (method, values) in enumerate(sorted(points.items())):
+        ordered = sorted(values)
+        positions = []
+        for budget, value in ordered:
+            x = left + (all_x.index(budget) / max(len(all_x) - 1, 1)) * chart_width
+            y = top + chart_height - (value - low_y) / y_span * chart_height
+            positions.append((x, y))
+            lines.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="{palette[index % len(palette)]}"/>')
+        lines.append(f'<polyline fill="none" stroke="{palette[index % len(palette)]}" stroke-width="3" points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in positions)}"/>')
+        lines.append(f'<text x="{left + chart_width - 150}" y="{top + 20 + index * 18}" fill="{palette[index % len(palette)]}">{html.escape(method)}</text>')
+    for x_index, budget in enumerate(all_x):
+        x = left + x_index / max(len(all_x) - 1, 1) * chart_width
+        lines.append(f'<text x="{x:.1f}" y="{top + chart_height + 22}" text-anchor="middle">{budget:g}s</text>')
+    lines.append("</svg>")
+    output = Path(output_path)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return output
+
+
+def paired_overhead_chart(rows: Sequence[dict[str, str]], output_path: str | Path) -> Path:
+    width, left, top = 1000, 300, 70
+    row_height, series_width = 42, 220
+    height = top + row_height * len(rows) + 60
+    chart_width = width - left - 80
+    search_max = max((float(row["search_wall_seconds_mean"]) for row in rows), default=1.0)
+    generation_max = max((float(row["generation_compilation_seconds_median"]) for row in rows), default=1.0)
+    lines = svg_header(width, height, "Search compiler time and final generation time")
+    for index, row in enumerate(rows):
+        y = top + index * row_height
+        search = float(row["search_wall_seconds_mean"])
+        generation = float(row["generation_compilation_seconds_median"])
+        search_width = search / max(search_max, 1e-12) * (chart_width - series_width)
+        generation_width = generation / max(generation_max, 1e-12) * series_width
+        lines.append(f'<text x="{left - 10}" y="{y + 17}" text-anchor="end">{html.escape(row["method"])}</text>')
+        lines.append(f'<rect x="{left}" y="{y + 3}" width="{search_width:.2f}" height="12" fill="#2874a6"/>')
+        lines.append(f'<rect x="{left}" y="{y + 20}" width="{generation_width:.2f}" height="8" fill="#e67e22"/>')
+        lines.append(f'<text x="{left + 8}" y="{y + 14}">{search:.3f}s search</text>')
+        lines.append(f'<text x="{left + generation_width + 5:.2f}" y="{y + 28}">{generation:.3f}s generation</text>')
+    lines.append("</svg>")
+    output = Path(output_path)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return output
+
+
 def generate(report_directory: str = "reports") -> list[Path]:
     root = Path(report_directory)
     figures = root / "figures"
     summary = read_csv(root / "summary.csv")
-    performance = sorted(
-        (row["method"], float(row["speedup_geomean"])) for row in summary
-    )
-    size = sorted(
-        (row["method"], float(row["size_reduction_mean"])) for row in summary
-    )
-    compilation = sorted(
-        (
-            row["method"],
-            float(row["generation_compilation_seconds_median"]),
-        )
-        for row in summary
-    )
     ablation_rows = read_csv(root / "ablations.csv")
     ablation = []
     for method in sorted({row["method"] for row in ablation_rows}):
-        values = [
-            float(row["speedup_geomean"])
-            for row in ablation_rows
-            if row["method"] == method
-        ]
-        ablation.append((method.replace("ablation:", ""), sum(math.log(max(value, 1e-9)) for value in values) / len(values)))
+        values = [float(row["speedup_geomean"]) for row in ablation_rows if row["method"] == method]
+        ablation.append((method.replace("ablation:", ""), geometric_exponent(values)))
     outputs = [
-        bar_chart(
-            figures / "performance.svg",
-            "Compiler method geometric-mean speedup over O0",
-            performance,
-            label="Geometric-mean speedup",
-            color="#2e86de",
-            minimum=0.0,
-        ),
-        bar_chart(
-            figures / "size_reduction.svg",
-            "Mean executable-size reduction relative to O0",
-            size,
-            label="Mean fractional size reduction",
-            color="#27ae60",
-            minimum=min(0.0, min(value for _, value in size)),
-        ),
-        bar_chart(
-            figures / "compilation_time.svg",
-            "Median candidate-generation compilation/search time",
-            compilation,
-            label="Generation compilation seconds",
-            color="#8e44ad",
-        ),
+        confidence_bar_chart(summary, figures / "runtime_speedup.svg"),
+        budget_chart(summary, figures / "search_budget.svg"),
+        training_chart(read_csv(root / "training_curves.csv"), figures / "training_convergence.svg"),
+        paired_overhead_chart(summary, figures / "compilation_overhead.svg"),
+        bar_chart(figures / "reward_ablation.svg", "Reward and feature ablation", ablation, label="Geometric-mean speedup", color="#c0392b", minimum=0.0),
         pareto_chart(read_csv(root / "pareto.csv"), figures / "pareto.svg"),
-        training_chart(
-            read_csv(root / "training_curves.csv"),
-            figures / "training_curves.svg",
-        ),
-        bar_chart(
-            figures / "ablations.svg",
-            "Ablation geometric-mean log speedup",
-            ablation,
-            label="Mean log speedup",
-            color="#d35400",
-            minimum=min(0.0, min(value for _, value in ablation)),
-        ),
     ]
+    per_program_path = root / "per_program.csv"
+    if per_program_path.exists():
+        values = sorted(
+            (f'{row["method"]} | {row["program_id"]}', float(row["speedup_geomean"]))
+            for row in read_csv(per_program_path)
+        )
+        outputs.append(bar_chart(figures / "per_program.svg", "Per-program speedup", values, label="Speedup", color="#16a085"))
+    family_path = root / "family_holdout_summary.csv"
+    if family_path.exists():
+        values = [
+            (f'{row["workload_family"]} | {row["method"]}', float(row["speedup_geomean"]))
+            for row in read_csv(family_path)
+        ]
+        outputs.append(bar_chart(figures / "generalization.svg", "Leave-one-family-out generalization", values, label="Geometric-mean speedup", color="#8e44ad"))
     return outputs
+
+
+def geometric_exponent(values: Sequence[float]) -> float:
+    return math.exp(sum(math.log(max(value, 1e-9)) for value in values) / len(values))
 
 
 def main() -> None:

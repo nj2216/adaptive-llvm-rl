@@ -8,14 +8,21 @@ checks deterministic output, and records runtime, code size, compilation time,
 search cost, and the best valid candidate.
 
 The repository implements PPO, replay DQN, explicit Double DQN, LLVM `-O0/-O2/
--O3/-Oz`, random selection, a fixed heuristic, and fixed-budget random search.
-All experiments use the same action and reward definitions. The supplied
-five-seed study uses 3 local training programs, 3 held-out local programs, one
-PolyBench/C 4.2.1 workload, and one MiBench workload.
+-O3/-Oz`, fixed heuristic, random, greedy, and best-discovered-sequence search.
+The active protocol contains 22 independent program identities: 10 training,
+4 validation, 6 test, and 2 external-suite workloads. It uses 10 seeds, 2
+warmups, 12 timed samples, CPU pinning when supported, and shared per-program
+`-O0` reference samples for every method.
 
 ## Current result
 
-All 170 main summary records and all 24 ablation records passed LLVM
+The committed report below is the historical five-program pilot and is not a
+claim for the revised design. In that pilot, `llvm-O0` was 0.833x because its
+row used a separately timed `-O0` executable. The evaluation now defines
+\(S_{p,m}=T_{p,O0}/T_{p,m}\) from one shared median reference and guarantees
+that `llvm-O0` is exactly 1.0x.
+
+All 170 historical main summary records and all 24 historical ablation records passed LLVM
 verification and differential correctness. The committed-revision run also
 preserves 1,895 pass attempts, including five rejected failures, plus every one
 of 200 fixed-search trials. On the five-program evaluation set, PPO, DQN, and
@@ -72,15 +79,26 @@ not vendored into the repository.
 ## Reproduce the study
 
 ```bash
+python3 -m experiments.validate_benchmarks
+python3 -m experiments.validate_protocol
 python3 -m experiments.prepare_normalization
-python3 -m experiments.run_experiments
 python3 -m experiments.run_ablations
+python3 -m experiments.select_reward
+python3 -m experiments.select_models
+python3 -m experiments.run_simple_baselines
+python3 -m evaluation.evaluate_baselines
+python3 -m evaluation.evaluate_agents --checkpoint-directory experiments/checkpoints/selected
+python3 -m experiments.run_family_holdouts
 python3 -m evaluation.statistical_analysis
 python3 -m evaluation.generate_figures
+
+`python3 -m experiments.run_experiments` runs this sequence after rejecting a
+dirty worktree and records start/end machine conditions in the manifest.
 ```
 
-Main raw summaries, all random-search trials, and every baseline/agent
-candidate attempt are under `experiments/results/`. Configuration, source,
+Main raw summaries, all random-search trials, every baseline/agent candidate
+attempt, shared `-O0` references, per-seed summaries, and family-holdout rows
+are under `experiments/results/`. Configuration, source,
 benchmark, plugin, and tool hashes plus the committed implementation revision
 are in `experiments/results/manifest.json`. Training transitions/logs are under
 `experiments/transitions/` and `experiments/logs/`, and checkpoints are under

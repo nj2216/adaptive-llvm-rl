@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="465" viewBox="0 0 900 465">
+<style>
+text{font:13px sans-serif;fill:#17202a}.title{font-size:20px;font-weight:bold}.axis{stroke:#566573;stroke-width:1}.grid{stroke:#d5d8dc;stroke-width:1}.label{font-size:12px}.value{font-weight:bold}
+</style>
+<rect width="100%" height="100%" fill="white"/><text class="title" x="50" y="35">Median candidate-generation compilation/search time</text>
+<text class="label" x="240" y="87" text-anchor="end">double_dqn</text>
+<rect x="250.00" y="73" width="292.45" height="20" fill="#8e44ad"/>
+<text class="value" x="547.45" y="88">0.0817</text>
+<text class="label" x="240" y="121" text-anchor="end">dqn</text>
+<rect x="250.00" y="107" width="278.05" height="20" fill="#8e44ad"/>
+<text class="value" x="533.05" y="122">0.0776</text>
+<text class="label" x="240" y="155" text-anchor="end">fixed-budget-random-search</text>
+<rect x="250.00" y="141" width="293.91" height="20" fill="#8e44ad"/>
+<text class="value" x="548.91" y="156">0.0821</text>
+<text class="label" x="240" y="189" text-anchor="end">heuristic-fixed-order</text>
+<rect x="250.00" y="175" width="610.00" height="20" fill="#8e44ad"/>
+<text class="value" x="865.00" y="190">0.1703</text>
+<text class="label" x="240" y="223" text-anchor="end">llvm-O0</text>
+<rect x="250.00" y="209" width="196.40" height="20" fill="#8e44ad"/>
+<text class="value" x="451.40" y="224">0.0548</text>
+<text class="label" x="240" y="257" text-anchor="end">llvm-O2</text>
+<rect x="250.00" y="243" width="209.19" height="20" fill="#8e44ad"/>
+<text class="value" x="464.19" y="258">0.0584</text>
+<text class="label" x="240" y="291" text-anchor="end">llvm-O3</text>
+<rect x="250.00" y="277" width="222.17" height="20" fill="#8e44ad"/>
+<text class="value" x="477.17" y="292">0.0620</text>
+<text class="label" x="240" y="325" text-anchor="end">llvm-Oz</text>
+<rect x="250.00" y="311" width="219.64" height="20" fill="#8e44ad"/>
+<text class="value" x="474.64" y="326">0.0613</text>
+<text class="label" x="240" y="359" text-anchor="end">ppo</text>
+<rect x="250.00" y="345" width="300.05" height="20" fill="#8e44ad"/>
+<text class="value" x="555.05" y="360">0.0838</text>
+<text class="label" x="240" y="393" text-anchor="end">random-pass-selection</text>
+<rect x="250.00" y="379" width="306.71" height="20" fill="#8e44ad"/>
+<text class="value" x="561.71" y="394">0.0857</text>
+<line class="axis" x1="250" y1="414" x2="870" y2="414"/>
+<text x="250" y="447">Generation compilation seconds</text>
+</svg>

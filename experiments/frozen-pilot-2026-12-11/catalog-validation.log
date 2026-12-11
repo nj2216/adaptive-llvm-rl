@@ -1,0 +1,4 @@
+programs: 22
+splits: {'train': 10, 'validation': 4, 'test': 6, 'external': 2}
+families: {'control-search': 4, 'dense-numerical': 8, 'integer-array': 5, 'memory-irregular': 2, 'recurrence': 2, 'small-overhead': 1}
+unique_primary_sources: 22

@@ -14,10 +14,10 @@ BenchmarkRunner -- reference -O0 build --> differential output
                  v
 LLVMOptimizationEnv <-- AmoFeatures.so
        |    ^              |
-       |    |              +-- 23-feature JSON
-       |    +-- normalize 64-value state
+       |    |              +-- 23 dynamic IR features
+       |    +-- normalize 71-value state (history/search/pass outcomes/remarks)
        v
-PPO / DQN / Double DQN
+PPO / DQN / Double DQN / Random Forest / Contextual Bandit
        |
        +-- pass action
               |
@@ -25,7 +25,7 @@ PPO / DQN / Double DQN
 PassExecutor: opt action + verify
               |
               v
-candidate compile -> correctness -> 3 timed samples
+candidate compile -> verifier/output correctness -> 12 timed samples
               |
               +-- valid: update IR, reward, best candidate
               +-- invalid: rollback, penalty, failure record
@@ -96,8 +96,10 @@ Holm correction, bootstrap intervals, and SVG figures.
 
 1. Every episode uses immutable source bitcode copies.
 2. Every transformed module is verifier-checked.
-3. Candidate behavior is compared with a freshly compiled `-O0` reference.
+3. Candidate behavior is compared with one persisted, repeated-median `-O0` reference per program shared by every method.
 4. A failed action is rolled back to the last accepted bitcode.
-5. The test split is selected by program identity in the manifest.
-6. Normalization is fit from the training split.
-7. No analysis script writes or changes a raw experiment record.
+5. The test split is selected by source/program identity in the manifest; variants of a source cannot appear in multiple splits.
+6. Normalization, reward weights, and checkpoints are selected from training and validation data only.
+7. Compiler search cost is separated from final candidate generation cost and is constrained by aggregate budget.
+8. Raw transition state vectors are retained for random-forest and contextual-bandit training.
+9. No analysis script writes or changes a raw experiment record.

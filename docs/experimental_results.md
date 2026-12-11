@@ -14,8 +14,15 @@ claims.
 
 ## Main comparison
 
-Speedups use the corresponding freshly measured `-O0` execution as reference.
-The table is derived from `reports/summary.csv`.
+**Historical-data warning:** these rows came from a five-program pilot where
+`llvm-O0` and each method used separate one-shot reference timings. Consequently
+`llvm-O0` appears as 0.833x and the table is not valid evidence for the revised
+measurement protocol. It is retained only as an audit of the pilot. The current
+evaluator writes one repeated-median `-O0` reference per program, reuses it for
+every method, and records its samples in `shared_o0_references.jsonl`, so the
+new `llvm-O0` value is exactly 1.0x by construction.
+
+The historical table is derived from `reports/summary.csv`.
 
 | Method | Geometric-mean speedup | 95% bootstrap CI | Mean size reduction | Median compile time (s) | Mean candidate evaluations |
 |---|---:|---:|---:|---:|---:|

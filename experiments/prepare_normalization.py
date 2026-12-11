@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from typing import Sequence
 
 from environment.benchmark_catalog import BenchmarkCatalog
 from environment.config import CompilerConfig
@@ -17,10 +18,15 @@ def prepare_normalizer(
     environment_path: str,
     output_path: str,
     artifact_root: str,
+    program_ids: Sequence[str] | None = None,
 ) -> Path:
     compiler = CompilerConfig.load(compiler_path)
     catalog = BenchmarkCatalog(benchmarks_path)
-    train_programs = [program.program_id for program in catalog.for_split("train")]
+    train_programs = list(
+        (program.program_id for program in catalog.for_split("train"))
+        if program_ids is None
+        else program_ids
+    )
     if not train_programs:
         raise RuntimeError("No training programs are available for normalization")
     settings = EnvironmentSettings.load(environment_path).with_overrides(
@@ -52,7 +58,11 @@ def prepare_normalizer(
                 "rows": len(rows),
                 "observation_dimension": environment.observation_dim,
                 "dynamic_features": settings.use_dynamic_features,
-                "normalization_source": "train split only",
+                "normalization_source": (
+                    "train split only"
+                    if program_ids is None
+                    else "explicit family-fold training set"
+                ),
             },
             indent=2,
         )

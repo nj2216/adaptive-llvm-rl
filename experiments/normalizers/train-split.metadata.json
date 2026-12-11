@@ -2,10 +2,17 @@
   "training_programs": [
     "matrix-multiply",
     "jacobi-stencil",
-    "vector-reduction"
+    "vector-reduction",
+    "prefix-sum",
+    "histogram",
+    "binary-search",
+    "convolution-2d",
+    "n-body-step",
+    "heat-diffusion",
+    "dot-product"
   ],
-  "rows": 24,
-  "observation_dimension": 64,
+  "rows": 80,
+  "observation_dimension": 71,
   "dynamic_features": true,
   "normalization_source": "train split only"
 }

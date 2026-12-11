@@ -56,6 +56,7 @@ class BenchmarkRunner:
         warmup_runs: int = 1,
         timed_runs: int = 3,
         timeout_seconds: float = 10.0,
+        pin_cpu: int | str | None = None,
     ) -> None:
         if warmup_runs < 0 or timed_runs < 1:
             raise ValueError("warmup_runs must be nonnegative and timed_runs positive")
@@ -67,6 +68,21 @@ class BenchmarkRunner:
         self.warmup_runs = warmup_runs
         self.timed_runs = timed_runs
         self.timeout_seconds = timeout_seconds
+        self.pin_cpu = self._resolve_cpu(pin_cpu)
+
+    @staticmethod
+    def _resolve_cpu(pin_cpu: int | str | None) -> int | None:
+        if pin_cpu is None:
+            return None
+        if not hasattr(os, "sched_getaffinity") or not hasattr(os, "sched_setaffinity"):
+            return None
+        available = sorted(os.sched_getaffinity(0))
+        selected = min(available) if pin_cpu == "auto" else int(pin_cpu)
+        if selected not in available:
+            raise ValueError(
+                f"pin_cpu={selected} is outside the available CPU affinity {available}"
+            )
+        return selected
 
     def compile_source_to_bitcode(
         self, spec: BenchmarkSpec, output_path: str | Path
@@ -138,6 +154,11 @@ class BenchmarkRunner:
                 timeout=self.timeout_seconds,
                 check=False,
                 env={**os.environ, "LC_ALL": "C"},
+                preexec_fn=(
+                    (lambda: os.sched_setaffinity(0, {self.pin_cpu}))
+                    if self.pin_cpu is not None
+                    else None
+                ),
             )
             return RunOutcome(
                 return_code=process.returncode,
@@ -187,6 +208,56 @@ class BenchmarkRunner:
             raise RuntimeError(f"reference execution timed out for {spec.program_id}")
         return executable, outcome, elapsed
 
+    def evaluate_reference(
+        self, spec: BenchmarkSpec, *, label: str = "reference"
+    ) -> CandidateMetrics:
+        run_directory = self.output_root / spec.program_id / label
+        run_directory.mkdir(parents=True, exist_ok=True)
+        executable, expected, compilation_seconds = self._compile_reference(
+            spec, run_directory
+        )
+        for _ in range(self.warmup_runs):
+            self._run_executable(executable, spec)
+        outcomes = [
+            self._run_executable(executable, spec) for _ in range(self.timed_runs)
+        ]
+        samples = tuple(outcome.elapsed_seconds for outcome in outcomes)
+        correct = bool(outcomes) and all(
+            not outcome.timed_out
+            and outcome.return_code == expected.return_code
+            and outcome.stdout == expected.stdout
+            and outcome.stderr == expected.stderr
+            for outcome in outcomes
+        )
+        return CandidateMetrics(
+            program_id=spec.program_id,
+            executable_path=str(executable),
+            runtime_seconds=statistics.median(samples) if samples else float("inf"),
+            runtime_samples=samples,
+            executable_size_bytes=executable.stat().st_size,
+            compilation_seconds=compilation_seconds,
+            optimization_seconds=0.0,
+            correctness=correct,
+            verifier_success=True,
+            exit_code=expected.return_code,
+            expected_exit_code=expected.return_code,
+            output_matches=correct,
+            stderr=expected.stderr,
+            metadata={
+                "method": "llvm-O0",
+                "level": "O0",
+                "reference_label": label,
+                "reference_measurement": "shared-per-program",
+                "expected_stdout": expected.stdout,
+                "expected_stderr": expected.stderr,
+                "warmup_runs": self.warmup_runs,
+                "timed_runs": self.timed_runs,
+                "runtime_statistic": "median",
+                "pinned_cpu": self.pin_cpu,
+                "source_sha256": hashlib.sha256(spec.source.read_bytes()).hexdigest(),
+            },
+        )
+
     def evaluate_bitcode(
         self,
         spec: BenchmarkSpec,
@@ -194,7 +265,7 @@ class BenchmarkRunner:
         *,
         label: str,
         optimization_seconds: float = 0.0,
-        reference: RunOutcome | None = None,
+        reference: RunOutcome | CandidateMetrics | None = None,
         metadata: dict[str, Any] | None = None,
     ) -> CandidateMetrics:
         source_bitcode = Path(bitcode_path).resolve()
@@ -205,6 +276,22 @@ class BenchmarkRunner:
 
         if reference is None:
             _, reference, _ = self._compile_reference(spec, run_directory)
+        if isinstance(reference, CandidateMetrics):
+            if (
+                "expected_stdout" not in reference.metadata
+                or "expected_stderr" not in reference.metadata
+            ):
+                raise ValueError(
+                    "CandidateMetrics references must contain differential outputs"
+                )
+            expected_outcome = RunOutcome(
+                return_code=reference.exit_code,
+                stdout=str(reference.metadata["expected_stdout"]),
+                stderr=str(reference.metadata["expected_stderr"]),
+                elapsed_seconds=reference.runtime_seconds,
+            )
+        else:
+            expected_outcome = reference
 
         verifier = subprocess.run(
             [str(self.opt), "-passes=verify", str(source_bitcode), "-disable-output"],
@@ -242,7 +329,7 @@ class BenchmarkRunner:
                 correctness=False,
                 verifier_success=verifier_success,
                 exit_code=compile_process.returncode,
-                expected_exit_code=reference.return_code,
+                expected_exit_code=expected_outcome.return_code,
                 output_matches=False,
                 stderr=compile_process.stderr or verifier.stderr,
                 metadata=metadata or {},
@@ -258,9 +345,9 @@ class BenchmarkRunner:
         measured = [outcome for outcome in outcomes if not outcome.timed_out]
         first = measured[0] if measured else RunOutcome(-1, "", "timeout", 0.0, True)
         output_matches = all(
-            outcome.return_code == reference.return_code
-            and outcome.stdout == reference.stdout
-            and outcome.stderr == reference.stderr
+            outcome.return_code == expected_outcome.return_code
+            and outcome.stdout == expected_outcome.stdout
+            and outcome.stderr == expected_outcome.stderr
             for outcome in outcomes
             if not outcome.timed_out
         )
@@ -284,7 +371,7 @@ class BenchmarkRunner:
             correctness=correctness,
             verifier_success=verifier_success,
             exit_code=first.return_code,
-            expected_exit_code=reference.return_code,
+            expected_exit_code=expected_outcome.return_code,
             output_matches=output_matches,
             stderr=first.stderr,
             metadata={
@@ -294,6 +381,9 @@ class BenchmarkRunner:
                 "warmup_runs": self.warmup_runs,
                 "timed_runs": self.timed_runs,
                 "runtime_statistic": "median",
+                "pinned_cpu": self.pin_cpu,
+                "expected_stdout": expected_outcome.stdout,
+                "expected_stderr": expected_outcome.stderr,
             },
         )
 
@@ -372,6 +462,7 @@ class BenchmarkRunner:
                 "warmup_runs": self.warmup_runs,
                 "timed_runs": self.timed_runs,
                 "runtime_statistic": "median",
+                "pinned_cpu": self.pin_cpu,
                 "baseline_linked_with": f"-{level}",
             },
         )

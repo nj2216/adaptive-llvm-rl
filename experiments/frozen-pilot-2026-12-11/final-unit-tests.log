@@ -1,0 +1,20 @@
+test_double_dqn_selects_with_online_and_evaluates_with_target (tests.test_agents.AgentTests.test_double_dqn_selects_with_online_and_evaluates_with_target) ... ok
+test_mlp_backprop_has_matching_parameter_shapes (tests.test_agents.AgentTests.test_mlp_backprop_has_matching_parameter_shapes) ... ok
+test_ppo_rollout_normalizes_advantages_and_updates (tests.test_agents.AgentTests.test_ppo_rollout_normalizes_advantages_and_updates) ... ok
+test_replay_training_and_checkpoint_round_trip (tests.test_agents.AgentTests.test_replay_training_and_checkpoint_round_trip) ... ok
+test_all_local_programs_compile_verify_run_and_match_reference (tests.test_benchmark_runner.BenchmarkRunnerTests.test_all_local_programs_compile_verify_run_and_match_reference) ... ok
+test_optimization_level_baseline_is_measured (tests.test_benchmark_runner.BenchmarkRunnerTests.test_optimization_level_baseline_is_measured) ... ok
+test_shared_o0_reference_has_exact_unit_speedup (tests.test_benchmark_runner.BenchmarkRunnerTests.test_shared_o0_reference_has_exact_unit_speedup) ... ok
+test_action_budget_truncates_without_corrupting_reference (tests.test_environment.EnvironmentTests.test_action_budget_truncates_without_corrupting_reference) ... ok
+test_no_history_mode_zeros_counts_and_previous_action (tests.test_environment.EnvironmentTests.test_no_history_mode_zeros_counts_and_previous_action) ... ok
+test_normalizer_is_persisted_and_reward_weights_are_validated (tests.test_environment.EnvironmentTests.test_normalizer_is_persisted_and_reward_weights_are_validated) ... ok
+test_reset_step_stop_and_best_candidate_contract (tests.test_environment.EnvironmentTests.test_reset_step_stop_and_best_candidate_contract) ... ok
+test_static_feature_mode_freezes_ir_observation_and_dynamic_delta (tests.test_environment.EnvironmentTests.test_static_feature_mode_freezes_ir_observation_and_dynamic_delta) ... ok
+test_each_configured_pass_is_executed_and_verified (tests.test_llvm_toolchain.LLVMToolchainTests.test_each_configured_pass_is_executed_and_verified) ... ok
+test_feature_extractor_has_dynamic_loop_and_cfg_features (tests.test_llvm_toolchain.LLVMToolchainTests.test_feature_extractor_has_dynamic_loop_and_cfg_features) ... ok
+test_invalid_action_and_same_path_fail_explicitly (tests.test_llvm_toolchain.LLVMToolchainTests.test_invalid_action_and_same_path_fail_explicitly) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 5.269s
+
+OK

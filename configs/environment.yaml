@@ -4,6 +4,7 @@ environment:
   invalid_action_penalty: -2.0
   timeout_penalty: -2.0
   incorrect_candidate_penalty: -3.0
+  early_termination_bonus: 0.0
   use_dynamic_features: true
   use_pass_history: true
   feature_schema_version: 1
@@ -14,6 +15,7 @@ reward:
   compilation_weight: 0.2
 
 measurement:
-  warmup_runs: 1
-  timed_runs: 3
+  warmup_runs: 2
+  timed_runs: 12
   timeout_seconds: 10
+  pin_cpu: auto

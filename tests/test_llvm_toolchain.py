@@ -63,6 +63,7 @@ class LLVMToolchainTests(unittest.TestCase):
             result = executor.execute(current, str(action["name"]), output)
             self.assertTrue(result.success, result)
             self.assertTrue(result.verifier_success)
+            self.assertGreaterEqual(result.optimization_remark_count, 0)
             self.assertTrue(output.is_file())
             current = output
 

@@ -8,6 +8,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from .config import CompilerConfig
 
 
@@ -21,6 +23,7 @@ class PassExecution:
     elapsed_seconds: float
     verifier_success: bool
     changed: bool | None
+    optimization_remark_count: int
     return_code: int | None
     stderr: str
     error: str | None = None
@@ -65,6 +68,8 @@ class PassExecutor:
 
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.unlink(missing_ok=True)
+        remarks_path = destination.with_suffix(destination.suffix + ".remarks.yaml")
+        remarks_path.unlink(missing_ok=True)
         started = time.perf_counter()
         return_code: int | None = None
         verifier_success = False
@@ -75,6 +80,8 @@ class PassExecutor:
                 [
                     str(self.opt),
                     f"-passes={pipeline}",
+                    f"-pass-remarks-output={remarks_path}",
+                    "-pass-remarks-format=yaml",
                     "-verify-each",
                     str(source),
                     "-o",
@@ -116,6 +123,19 @@ class PassExecutor:
 
         elapsed = time.perf_counter() - started
         changed: bool | None = None
+        optimization_remark_count = 0
+        if remarks_path.is_file():
+            try:
+                optimization_remark_count = sum(
+                    1
+                    for document in yaml.load_all(
+                        remarks_path.read_text(encoding="utf-8"),
+                        Loader=yaml.BaseLoader,
+                    )
+                    if isinstance(document, dict)
+                )
+            except yaml.YAMLError:
+                stderr += "\nunparseable optimization remarks"
         if destination.is_file() and source.is_file():
             changed = self._digest(source) != self._digest(destination)
         result = PassExecution(
@@ -127,6 +147,7 @@ class PassExecutor:
             elapsed_seconds=elapsed,
             verifier_success=verifier_success,
             changed=changed,
+            optimization_remark_count=optimization_remark_count,
             return_code=return_code,
             stderr=stderr,
             error=error,

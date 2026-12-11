@@ -47,22 +47,37 @@ class RewardCalculator:
         self.weights = weights
         self.compilation_budget_seconds = compilation_budget_seconds
 
+    def runtime_improvement(
+        self, reference: CandidateMetrics, candidate: CandidateMetrics
+    ) -> float:
+        return (reference.runtime_seconds - candidate.runtime_seconds) / max(
+            reference.runtime_seconds, 1e-12
+        )
+
+    def compilation_cost_ratio(self, compilation_seconds: float) -> float:
+        return compilation_seconds / max(self.compilation_budget_seconds, 1e-12)
+
+    def failure_penalty(self, base_penalty: float, compilation_seconds: float) -> float:
+        return base_penalty - self.weights.compilation * self.compilation_cost_ratio(
+            compilation_seconds
+        )
+
     def incremental(
         self,
+        reference: CandidateMetrics,
         previous: CandidateMetrics,
         candidate: CandidateMetrics,
         incremental_compilation_seconds: float,
     ) -> float:
-        runtime_ratio = (candidate.runtime_seconds + 1e-12) / (
-            previous.runtime_seconds + 1e-12
-        )
-        size_ratio = (candidate.executable_size_bytes + 1.0) / (
-            previous.executable_size_bytes + 1.0
-        )
+        runtime_improvement = (
+            previous.runtime_seconds - candidate.runtime_seconds
+        ) / max(reference.runtime_seconds, 1e-12)
+        size_improvement = (
+            previous.executable_size_bytes - candidate.executable_size_bytes
+        ) / max(reference.executable_size_bytes, 1.0)
         return (
-            -self.weights.runtime * math.log(runtime_ratio)
-            - self.weights.size * math.log(size_ratio)
+            self.weights.runtime * runtime_improvement
+            + self.weights.size * size_improvement
             - self.weights.compilation
-            * incremental_compilation_seconds
-            / max(self.compilation_budget_seconds, 1e-12)
+            * self.compilation_cost_ratio(incremental_compilation_seconds)
         )

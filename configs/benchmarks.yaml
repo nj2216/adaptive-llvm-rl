@@ -1,38 +1,189 @@
 defaults:
-  warmup_runs: 1
-  timed_runs: 3
+  warmup_runs: 2
+  timed_runs: 12
   timeout_seconds: 10
+
+workload_families:
+  dense-numerical:
+    - matrix-multiply
+    - jacobi-stencil
+    - convolution-2d
+    - n-body-step
+    - heat-diffusion
+    - dot-product
+    - vector-reduction
+    - polybench-jacobi-2d
+  integer-array:
+    - prefix-sum
+    - histogram
+    - insertion-sort
+    - heap-sort
+    - merge-sort
+  control-search:
+    - binary-search
+    - prime-count
+    - shortest-paths
+    - mibench-qsort-small
+  recurrence:
+    - fibonacci-dp
+    - edit-distance
+  memory-irregular:
+    - sparse-matvec
+    - string-hash
+  small-overhead:
+    - small-checksum
 
 programs:
   - id: matrix-multiply
     source: benchmarks/programs/matrix_multiply.c
     family: polybench-like-numerical
+    input_size: 96x96 dense matrices
+    description: Dense triple-loop floating-point matrix multiplication
+    arithmetic_type: floating-point
     split: train
   - id: jacobi-stencil
     source: benchmarks/programs/jacobi_stencil.c
     family: polybench-like-numerical
+    input_size: 80x80 grid, 12 iterations
+    description: Dense five-point floating-point Jacobi stencil
+    arithmetic_type: floating-point
     split: train
   - id: vector-reduction
     source: benchmarks/programs/vector_reduction.c
     family: numerical
+    input_size: 100000 elements
+    description: Sequential integer vector reduction and checksum
+    arithmetic_type: integer
+    split: train
+  - id: prefix-sum
+    source: benchmarks/programs/prefix_sum.c
+    family: integer-array
+    input_size: 524288 elements
+    description: Loop-carried integer prefix sum with sampled verification
+    arithmetic_type: integer
+    split: train
+  - id: histogram
+    source: benchmarks/programs/histogram.c
+    family: memory-indexed
+    input_size: 65536 samples, 256 bins
+    description: Indexed histogram with irregular bin updates
+    arithmetic_type: integer
+    split: train
+  - id: binary-search
+    source: benchmarks/programs/binary_search.c
+    family: branch-search
+    input_size: 32768 entries, 100000 queries
+    description: Branch-heavy binary search over sorted integers
+    arithmetic_type: integer
+    split: train
+  - id: convolution-2d
+    source: benchmarks/programs/convolution_2d.c
+    family: floating-convolution
+    input_size: 160x160 image, 3x3 kernel
+    description: Two-dimensional floating-point convolution
+    arithmetic_type: floating-point
+    split: train
+  - id: n-body-step
+    source: benchmarks/programs/n_body_step.c
+    family: floating-irregular
+    input_size: 1200 bodies, one force update
+    description: Quadratic floating-point pairwise force calculation
+    arithmetic_type: floating-point
+    split: train
+    libraries:
+      - -lm
+  - id: heat-diffusion
+    source: benchmarks/programs/heat_diffusion.c
+    family: floating-stencil
+    input_size: 180x180 grid, 40 steps
+    description: Iterative floating-point heat diffusion stencil
+    arithmetic_type: floating-point
+    split: train
+  - id: dot-product
+    source: benchmarks/programs/dot_product.c
+    family: floating-array
+    input_size: 250000 elements
+    description: Streaming floating-point dot product
+    arithmetic_type: floating-point
     split: train
   - id: insertion-sort
     source: benchmarks/programs/insertion_sort.c
-    family: consumer
+    family: sorting
+    input_size: 4096 elements
+    description: Branch-heavy quadratic integer insertion sort
+    arithmetic_type: integer
+    split: validation
+  - id: heap-sort
+    source: benchmarks/programs/heap_sort.c
+    family: sorting
+    input_size: 12000 elements
+    description: Pointer-free heap sort with data-dependent branches
+    arithmetic_type: integer
+    split: validation
+  - id: edit-distance
+    source: benchmarks/programs/edit_distance.c
+    family: dynamic-programming
+    input_size: 1800x1800 character table
+    description: Dense two-row dynamic-programming edit distance
+    arithmetic_type: integer
+    split: validation
+  - id: merge-sort
+    source: benchmarks/programs/merge_sort.c
+    family: divide-and-conquer
+    input_size: 40000 elements
+    description: Recursive stable merge sort with temporary-array copies
+    arithmetic_type: integer
     split: validation
   - id: fibonacci-dp
     source: benchmarks/programs/fibonacci_dp.c
     family: dynamic-programming
+    input_size: 80 recurrence elements, 10000 checksum sweeps
+    description: Integer dynamic-programming recurrence with repeated deterministic checksum
+    arithmetic_type: integer
     split: test
   - id: prime-count
     source: benchmarks/programs/prime_count.c
     family: integer-control
+    input_size: integers 0 through 19999
+    description: Branch-heavy trial-division primality counting
+    arithmetic_type: integer
+    split: test
+  - id: shortest-paths
+    source: benchmarks/programs/shortest_paths.c
+    family: graph-control
+    input_size: 512 vertices, degree 8
+    description: Dense-array Dijkstra-like shortest-path selection
+    arithmetic_type: integer
+    split: test
+  - id: sparse-matvec
+    source: benchmarks/programs/sparse_matvec.c
+    family: sparse-memory
+    input_size: 12000 rows, 37 nonzeros per row
+    description: Irregular-index sparse floating-point matrix-vector multiply
+    arithmetic_type: floating-point
+    split: test
+  - id: string-hash
+    source: benchmarks/programs/string_hash.c
+    family: memory-stream
+    input_size: 60000 words, 24 bytes per word
+    description: Streaming byte hashing with no allocated corpus
+    arithmetic_type: integer
+    split: test
+  - id: small-checksum
+    source: benchmarks/programs/small_checksum.c
+    family: small-overhead
+    input_size: 24 checksum iterations
+    description: Deliberately tiny integer program for optimization-overhead sensitivity
+    arithmetic_type: integer
     split: test
   - id: polybench-jacobi-2d
     sources:
       - benchmarks/vendor/polybench/stencils/jacobi-2d/jacobi-2d.c
       - benchmarks/vendor/polybench/utilities/polybench.c
     family: polybench
+    input_size: SMALL_DATASET from pinned PolyBench definitions
+    description: External PolyBench/C 2D Jacobi stencil
+    arithmetic_type: floating-point
     split: external
     include_dirs:
       - benchmarks/vendor/polybench/utilities
@@ -43,6 +194,9 @@ programs:
   - id: mibench-qsort-small
     source: benchmarks/vendor/mibench/automotive/qsort/qsort_small.c
     family: mibench
+    input_size: 100 records from pinned input_small.dat
+    description: External MiBench C string quicksort workload
+    arithmetic_type: integer
     split: external
     arguments:
       - benchmarks/vendor/mibench/automotive/qsort/input_small.dat

@@ -15,7 +15,11 @@ from environment.config import CompilerConfig
 from environment.feature_processor import ObservationNormalizer
 from environment.llvm_env import EnvironmentSettings, LLVMOptimizationEnv
 from environment.reward_calculator import RewardWeights
-from evaluation.common import result_record
+from evaluation.common import (
+    load_reference_metrics,
+    result_record,
+    save_reference_metrics,
+)
 
 
 def _variant_settings(base: EnvironmentSettings, value: dict[str, Any]) -> EnvironmentSettings:
@@ -74,10 +78,13 @@ def _evaluate_variant(
     normalizer: ObservationNormalizer,
     action_subset: tuple[str, ...] | None,
     output: Path,
+    references: dict[str, Any],
 ) -> None:
     configuration = load_agent_configuration("configs/agents.yaml", "ppo")
     configuration.pop("training_episodes", None)
-    splits = {"validation", "test"}
+    with Path("configs/ablations.yaml").open("r", encoding="utf-8") as stream:
+        study = yaml.safe_load(stream)
+    splits = set(study.get("evaluation_splits", ["validation"]))
     programs = [program for program in catalog.programs if program.split in splits]
     environment = LLVMOptimizationEnv(
         compiler,
@@ -98,7 +105,11 @@ def _evaluate_variant(
     )
     for program in programs:
         observation, _ = environment.reset(
-            seed=seed, options={"program_id": program.program_id}
+            seed=seed,
+            options={
+                "program_id": program.program_id,
+                "reference_metrics": references[program.program_id],
+            },
         )
         while True:
             action, _, _ = agent.act(observation, deterministic=True)
@@ -132,12 +143,34 @@ def run_ablations(
     compiler = CompilerConfig.load("configs/compiler.yaml")
     catalog = BenchmarkCatalog("configs/benchmarks.yaml")
     base_settings = EnvironmentSettings.load("configs/environment.yaml")
-    seed = int(configuration["ablation_seed"])
+    seeds = tuple(int(item) for item in configuration["ablation_seeds"])
     episodes = int(configuration["training_episodes_per_variant"])
     output = Path(output_path)
     output.parent.mkdir(parents=True, exist_ok=True)
     if output.exists():
         output.unlink()
+    splits = set(configuration.get("evaluation_splits", ["validation"]))
+    reference_programs = [
+        program for program in catalog.programs if program.split in splits
+    ]
+    reference_path = Path("experiments/results/shared_o0_references.jsonl")
+    references = load_reference_metrics(reference_path) if reference_path.exists() else {}
+    missing = [
+        program for program in reference_programs if program.program_id not in references
+    ]
+    if missing:
+        reference_environment = LLVMOptimizationEnv(
+            compiler,
+            catalog,
+            base_settings,
+            programs=[program.program_id for program in missing],
+            artifact_root="experiments/artifacts/ablations/shared-references",
+        )
+        for program in missing:
+            references[program.program_id] = reference_environment.runner.evaluate_reference(
+                program, label="main-o0-reference"
+            )
+        save_reference_metrics(reference_path, references.values())
     for value in configuration["variants"]:
         variant = str(value["name"])
         action_subset = (
@@ -152,44 +185,48 @@ def run_ablations(
         normalizer = _fit_variant_normalizer(
             compiler, catalog, settings, action_subset, normalizer_path
         )
-        checkpoint = Path(f"experiments/checkpoints/ablation-{variant}.json")
-        log = f"experiments/logs/ablation-{variant}.jsonl"
-        Path(log).unlink(missing_ok=True)
-        Path(
-            f"experiments/transitions/ablation-{variant}.jsonl"
-        ).unlink(missing_ok=True)
-        train_agent(
-            "ppo",
-            seed,
-            training_episodes=episodes,
-            normalizer_path=str(normalizer_path),
-            checkpoint_path=str(checkpoint),
-            log_path=log,
-            artifact_root=f"experiments/artifacts/ablations/train/{variant}",
-            transition_log_path=(
-                f"experiments/transitions/ablation-{variant}.jsonl"
-            ),
-            settings_overrides={
-                **dict(value.get("settings", {})),
-                **(
-                    {"weights": settings.weights}
-                    if "weights" in value
-                    else {}
+        for seed in seeds:
+            checkpoint = Path(
+                f"experiments/checkpoints/ablation-{variant}-seed-{seed}.json"
+            )
+            log = f"experiments/logs/ablation-{variant}-seed-{seed}.jsonl"
+            Path(log).unlink(missing_ok=True)
+            Path(
+                f"experiments/transitions/ablation-{variant}-seed-{seed}.jsonl"
+            ).unlink(missing_ok=True)
+            train_agent(
+                "ppo",
+                seed,
+                training_episodes=episodes,
+                normalizer_path=str(normalizer_path),
+                checkpoint_path=str(checkpoint),
+                log_path=log,
+                artifact_root=f"experiments/artifacts/ablations/train/{variant}/seed-{seed}",
+                transition_log_path=(
+                    f"experiments/transitions/ablation-{variant}-seed-{seed}.jsonl"
                 ),
-            },
-            action_subset=action_subset,
-        )
-        _evaluate_variant(
-            value=value,
-            seed=seed,
-            checkpoint=checkpoint,
-            compiler=compiler,
-            catalog=catalog,
-            settings=settings,
-            normalizer=normalizer,
-            action_subset=action_subset,
-            output=output,
-        )
+                settings_overrides={
+                    **dict(value.get("settings", {})),
+                    **(
+                        {"weights": settings.weights}
+                        if "weights" in value
+                        else {}
+                    ),
+                },
+                action_subset=action_subset,
+            )
+            _evaluate_variant(
+                value=value,
+                seed=seed,
+                checkpoint=checkpoint,
+                compiler=compiler,
+                catalog=catalog,
+                settings=settings,
+                normalizer=normalizer,
+                action_subset=action_subset,
+                output=output,
+                references=references,
+            )
     return output
 
 

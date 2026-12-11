@@ -1,0 +1,136 @@
+defaults:
+  warmup_runs: 2
+  timed_runs: 12
+  timeout_seconds: 10
+
+workload_families:
+  dense-numerical:
+    - matrix-multiply
+    - jacobi-stencil
+    - convolution-2d
+    - n-body-step
+    - heat-diffusion
+    - dot-product
+    - vector-reduction
+    - polybench-jacobi-2d
+  integer-array:
+    - prefix-sum
+    - histogram
+    - insertion-sort
+    - heap-sort
+    - merge-sort
+  control-search:
+    - binary-search
+    - prime-count
+    - shortest-paths
+    - mibench-qsort-small
+  recurrence:
+    - fibonacci-dp
+    - edit-distance
+  memory-irregular:
+    - sparse-matvec
+    - string-hash
+  small-overhead:
+    - small-checksum
+
+programs:
+  - id: matrix-multiply
+    source: benchmarks/programs/matrix_multiply.c
+    family: polybench-like-numerical
+    split: train
+  - id: jacobi-stencil
+    source: benchmarks/programs/jacobi_stencil.c
+    family: polybench-like-numerical
+    split: train
+  - id: vector-reduction
+    source: benchmarks/programs/vector_reduction.c
+    family: numerical
+    split: train
+  - id: prefix-sum
+    source: benchmarks/programs/prefix_sum.c
+    family: integer-array
+    split: train
+  - id: histogram
+    source: benchmarks/programs/histogram.c
+    family: memory-indexed
+    split: train
+  - id: binary-search
+    source: benchmarks/programs/binary_search.c
+    family: branch-search
+    split: train
+  - id: convolution-2d
+    source: benchmarks/programs/convolution_2d.c
+    family: floating-convolution
+    split: train
+  - id: n-body-step
+    source: benchmarks/programs/n_body_step.c
+    family: floating-irregular
+    split: train
+    libraries:
+      - -lm
+  - id: heat-diffusion
+    source: benchmarks/programs/heat_diffusion.c
+    family: floating-stencil
+    split: train
+  - id: dot-product
+    source: benchmarks/programs/dot_product.c
+    family: floating-array
+    split: train
+  - id: insertion-sort
+    source: benchmarks/programs/insertion_sort.c
+    family: sorting
+    split: validation
+  - id: heap-sort
+    source: benchmarks/programs/heap_sort.c
+    family: sorting
+    split: validation
+  - id: edit-distance
+    source: benchmarks/programs/edit_distance.c
+    family: dynamic-programming
+    split: validation
+  - id: merge-sort
+    source: benchmarks/programs/merge_sort.c
+    family: divide-and-conquer
+    split: validation
+  - id: fibonacci-dp
+    source: benchmarks/programs/fibonacci_dp.c
+    family: dynamic-programming
+    split: test
+  - id: prime-count
+    source: benchmarks/programs/prime_count.c
+    family: integer-control
+    split: test
+  - id: shortest-paths
+    source: benchmarks/programs/shortest_paths.c
+    family: graph-control
+    split: test
+  - id: sparse-matvec
+    source: benchmarks/programs/sparse_matvec.c
+    family: sparse-memory
+    split: test
+  - id: string-hash
+    source: benchmarks/programs/string_hash.c
+    family: memory-stream
+    split: test
+  - id: small-checksum
+    source: benchmarks/programs/small_checksum.c
+    family: small-overhead
+    split: test
+  - id: polybench-jacobi-2d
+    sources:
+      - benchmarks/vendor/polybench/stencils/jacobi-2d/jacobi-2d.c
+      - benchmarks/vendor/polybench/utilities/polybench.c
+    family: polybench
+    split: external
+    include_dirs:
+      - benchmarks/vendor/polybench/utilities
+    defines:
+      - SMALL_DATASET
+    libraries:
+      - -lm
+  - id: mibench-qsort-small
+    source: benchmarks/vendor/mibench/automotive/qsort/qsort_small.c
+    family: mibench
+    split: external
+    arguments:
+      - benchmarks/vendor/mibench/automotive/qsort/input_small.dat

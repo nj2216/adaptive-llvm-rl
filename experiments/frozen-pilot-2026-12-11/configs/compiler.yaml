@@ -1,0 +1,40 @@
+llvm:
+  version: "18.1.3"
+  bin_dir: "${CONDA_PREFIX}/bin"
+  clang: "clang"
+  opt: "opt"
+  verifier: "opt"
+  disassembler: "llvm-dis"
+  feature_plugin: "build/llvm/AmoFeatures.so"
+  target_triple: "x86_64-pc-linux-gnu"
+  cpu: "native"
+  timeout_seconds: 15
+  compile_flags:
+    - "-O0"
+    - "-Xclang"
+    - "-disable-O0-optnone"
+  link_flags: []
+
+actions:
+  - name: "instcombine"
+    pipeline: "instcombine"
+  - name: "simplifycfg"
+    pipeline: "simplifycfg"
+  - name: "gvn"
+    pipeline: "gvn"
+  - name: "licm"
+    pipeline: "licm"
+  - name: "loop-unroll"
+    pipeline: "loop-unroll"
+  - name: "loop-vectorize"
+    pipeline: "loop-vectorize"
+  - name: "sroa"
+    pipeline: "sroa"
+  - name: "stop"
+    pipeline: null
+
+baseline_levels:
+  - "O0"
+  - "O2"
+  - "O3"
+  - "Oz"

@@ -59,6 +59,9 @@ def per_program_summary(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
                 "method": method,
                 "program_id": program_id,
                 "family": group[0]["family"],
+                "workload_family": group[0].get(
+                    "workload_family", group[0]["family"]
+                ),
                 "split": group[0]["split"],
                 "observations": len(group),
                 "speedup_geomean": geometric_mean(
@@ -66,6 +69,14 @@ def per_program_summary(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
                 ),
                 "runtime_seconds_median": statistics.median(
                     float(row["runtime_seconds"]) for row in group
+                ),
+                "runtime_mad_seconds_median": statistics.median(
+                    float(row.get("runtime_mad_seconds") or 0.0) for row in group
+                ),
+                "absolute_runtime_savings_seconds_median": statistics.median(
+                    float(row.get("reference_runtime_seconds", row["runtime_seconds"]))
+                    - float(row["runtime_seconds"])
+                    for row in group
                 ),
                 "size_reduction_mean": statistics.mean(
                     float(row["size_reduction"]) for row in group
@@ -92,6 +103,12 @@ def per_program_summary(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
                 "candidate_evaluations_mean": statistics.mean(
                     float(row["candidate_evaluations"]) for row in group
                 ),
+                "failed_candidate_attempts_mean": statistics.mean(
+                    float(row.get("failed_candidate_attempts", 0)) for row in group
+                ),
+                "invalid_candidate_rate_mean": statistics.mean(
+                    float(row.get("invalid_candidate_rate", 0.0)) for row in group
+                ),
             }
         )
     return values
@@ -111,6 +128,37 @@ def bootstrap_interval(
     lower = estimates[int(0.025 * len(estimates))]
     upper = estimates[int(0.975 * len(estimates)) - 1]
     return lower, upper
+
+
+def family_transfer_summary(
+    rows: Sequence[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    per_program = per_program_summary(rows)
+    grouped: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for row in per_program:
+        grouped[(row["workload_family"], row["method"])].append(row)
+    o2 = {
+        family: geometric_mean(
+            item["speedup_geomean"] for item in values
+        )
+        for (family, method), values in grouped.items()
+        if method == "llvm-O2"
+    }
+    summary = []
+    for (family, method), values in sorted(grouped.items()):
+        speedup = geometric_mean(item["speedup_geomean"] for item in values)
+        baseline = o2.get(family, float("nan"))
+        summary.append(
+            {
+                "workload_family": family,
+                "method": method,
+                "program_count": len(values),
+                "speedup_geomean": speedup,
+                "o2_geomean": baseline,
+                "difference_from_o2": speedup - baseline,
+            }
+        )
+    return summary
 
 
 def method_summary(
@@ -134,6 +182,13 @@ def method_summary(
                 "speedup_ci95_high": speedup_ci[1],
                 "runtime_seconds_median": statistics.median(
                     float(item["runtime_seconds_median"]) for item in values
+                ),
+                "runtime_mad_seconds_median": statistics.median(
+                    float(item["runtime_mad_seconds_median"]) for item in values
+                ),
+                "absolute_runtime_savings_seconds_median": statistics.median(
+                    float(item["absolute_runtime_savings_seconds_median"])
+                    for item in values
                 ),
                 "size_reduction_mean": statistics.mean(
                     float(item["size_reduction_mean"]) for item in values
@@ -160,13 +215,71 @@ def method_summary(
                 "candidate_evaluations_mean": statistics.mean(
                     float(item["candidate_evaluations_mean"]) for item in values
                 ),
+                "failed_candidate_attempts_mean": statistics.mean(
+                    float(item["failed_candidate_attempts_mean"]) for item in values
+                ),
+                "invalid_candidate_rate_mean": statistics.mean(
+                    float(item["invalid_candidate_rate_mean"]) for item in values
+                ),
             }
         )
     return result
 
 
+def per_seed_summary(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    grouped: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for row in rows:
+        grouped[(str(row["method"]), str(row.get("seed")))].append(row)
+    summary = []
+    for (method, seed), group in sorted(grouped.items()):
+        summary.append(
+            {
+                "method": method,
+                "seed": seed,
+                "program_count": len({str(row["program_id"]) for row in group}),
+                "speedup_geomean": geometric_mean(
+                    float(row["speedup"]) for row in group
+                ),
+                "runtime_seconds_median": statistics.median(
+                    float(row["runtime_seconds"]) for row in group
+                ),
+                "correctness_rate": statistics.mean(
+                    float(bool(row["correctness"])) for row in group
+                ),
+                "failure_rate": 1.0
+                - statistics.mean(float(bool(row["correctness"])) for row in group),
+                "failed_candidate_attempts": sum(
+                    int(row.get("failed_candidate_attempts", 0)) for row in group
+                ),
+            }
+        )
+    return summary
+
+
 def wilcoxon_signed_rank_exact(values: Sequence[float]) -> tuple[float, float]:
     nonzero = [(index, abs(value), value > 0.0) for index, value in enumerate(values) if value != 0.0]
+    if len(nonzero) > 15:
+        ordered = sorted(nonzero, key=lambda item: item[1])
+        positive_rank = 0.0
+        start = 0
+        while start < len(ordered):
+            end = start + 1
+            while end < len(ordered) and ordered[end][1] == ordered[start][1]:
+                end += 1
+            average_rank = ((start + 1) + end) / 2.0
+            if any(item[2] for item in ordered[start:end]):
+                positive_rank += average_rank * sum(
+                    item[2] for item in ordered[start:end]
+                )
+            start = end
+        count = len(nonzero)
+        total = count * (count + 1) / 2.0
+        statistic = min(positive_rank, total - positive_rank)
+        expected = count * (count + 1) / 4.0
+        variance = count * (count + 1) * (2 * count + 1) / 24.0
+        z = (statistic - expected + 0.5) / math.sqrt(variance)
+        p_value = math.erfc(abs(z) / math.sqrt(2.0))
+        return statistic, min(1.0, p_value)
     if not nonzero:
         return 0.0, 1.0
     ordered = sorted(nonzero, key=lambda item: item[1])
@@ -210,7 +323,13 @@ def paired_tests(
         }
     )
     raw_tests = []
-    for method in ("ppo", "dqn", "double_dqn"):
+    methods = sorted(
+        method for method in {
+            str(row["method"]) for row in per_program
+        }
+        if method != "llvm-O2"
+    )
+    for method in methods:
         for metric in ("speedup_geomean", "size_reduction_mean"):
             differences = []
             for program in programs:
@@ -232,6 +351,11 @@ def paired_tests(
                     "mean_difference": mean_difference,
                     "effect_size_dz": mean_difference / std if std else 0.0,
                     "wilcoxon_statistic": statistic,
+                    "test_type": (
+                        "exact" if sum(value != 0.0 for value in differences) <= 15
+                        else "normal_approximation"
+                    ),
+                    "p_value": p_value,
                     "p_value_exact": p_value,
                 }
             )
@@ -279,7 +403,14 @@ def training_curve_rows(
     rows = []
     for algorithm in manifest["study"]["algorithms"]:
         for seed in seeds:
-            path = Path(log_directory) / f"{algorithm}-seed-{seed}.jsonl"
+            direct = Path(log_directory) / f"{algorithm}-seed-{seed}.jsonl"
+            selected = (
+                Path(log_directory)
+                / f"model-selection-{algorithm}-seed-{seed}.jsonl"
+            )
+            path = selected if selected.exists() else direct
+            if not path.exists():
+                continue
             for value in read_jsonl(path):
                 rows.append(
                     {
@@ -290,6 +421,19 @@ def training_curve_rows(
                     }
                 )
     return rows
+
+
+def training_cost_rows(manifest_path: str | Path) -> list[dict[str, Any]]:
+    manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+    return [
+        {
+            "algorithm": summary["algorithm"],
+            "seed": summary["seed"],
+            "episodes": summary["episodes"],
+            "training_wall_seconds": summary["training_wall_seconds"],
+        }
+        for summary in manifest.get("training_summaries", [])
+    ]
 
 
 def analyze(
@@ -310,6 +454,9 @@ def analyze(
             Path(output_directory) / "per_program.csv", per_program
         ),
         "summary": write_csv(Path(output_directory) / "summary.csv", summary),
+        "per_seed": write_csv(
+            Path(output_directory) / "per_seed.csv", per_seed_summary(rows)
+        ),
         "statistics": write_csv(
             Path(output_directory) / "statistical_tests.csv", tests
         ),
@@ -322,7 +469,27 @@ def analyze(
         "training_curves": write_csv(
             Path(output_directory) / "training_curves.csv", curves
         ),
+        "external_programs": write_csv(
+            Path(output_directory) / "external_programs.csv",
+            [row for row in per_program if row["split"] == "external"],
+        ),
     }
+    training_costs = training_cost_rows(manifest_path)
+    if training_costs:
+        outputs["training_costs"] = write_csv(
+            Path(output_directory) / "training_costs.csv", training_costs
+        )
+    family_holdout_path = Path("experiments/results/family_holdouts.jsonl")
+    if family_holdout_path.exists():
+        family_rows = read_jsonl(family_holdout_path)
+        outputs["family_holdouts"] = write_csv(
+            Path(output_directory) / "family_holdouts.csv",
+            per_program_summary(family_rows),
+        )
+        outputs["family_holdout_summary"] = write_csv(
+            Path(output_directory) / "family_holdout_summary.csv",
+            family_transfer_summary(family_rows),
+        )
     return outputs
 
 

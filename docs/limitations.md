@@ -2,25 +2,32 @@
 
 ## Scale and statistical power
 
-- Training uses only three local programs and 12 episodes per algorithm/seed.
-- Final evaluation uses five programs. Five repeated RL seeds cover noise in
-  training, but program identity is still a much smaller and more important
-  unit than a candidate run.
-- The ablations use one seed and six episodes; they are exploratory, not a
-  factorial or statistically powered analysis.
+- The saved pilot used only three local training programs, five evaluation
+  programs, and five seeds. Those artifacts remain historical and cannot
+  support broad population claims.
+- The revised design contains 22 identities (10 train, 4 validation, 6 test,
+  and 2 external), 10 main seeds, and 12 timed runs. New confidence intervals
+  bootstrap program-level geometric means rather than repeated timing runs.
+- The reward sweep uses validation programs and the original five seeds. It
+  remains limited in training length and should be repeated after the selected
+  configuration is evaluated once on the held-out test set.
 - Exact p-values are computed for five paired programs. Wide/nonparametric
   uncertainty is retained and no trend is labeled significant.
 
 ## Hardware and measurement
 
-- The host exposes two vCPUs in a KVM virtual machine. CPU affinity, hardware
-  counters, frequency governance, and isolation from all tenants were not
-  available.
+- The pilot host exposed two vCPUs in a KVM virtual machine without affinity
+  or machine-condition provenance. The revised runner pins timed children when
+  the OS exposes allowed CPUs and records CPU model, frequency behavior,
+  temperature, load, affinity, and `perf` availability. Tenant isolation and
+  unprivileged hardware counters may still be unavailable.
 - Several deterministic programs execute for roughly 1–3 ms, so process
   startup/scheduler noise is a material fraction of runtime.
-- Training and final evaluation use the median of three timed samples after
-  one warmup. That is more robust than one run but not enough for a
-  high-confidence benchmarking study.
+- The saved pilot used the median of three samples after one warmup. The
+  revised protocol uses two warmups and 12 timed samples, and reports sample
+  median, median absolute deviation, min, max, failure rate, and invalid-candidate
+  count. Programs with sub-millisecond runtimes still require longer inputs or
+  batching for stable material differences.
 - Offline training cost, candidate execution, pass cost, policy inference, and
   compilation are separately logged; their wall clocks nevertheless depend on
   the same constrained machine.

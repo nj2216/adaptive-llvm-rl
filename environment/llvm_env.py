@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import math
 import random
 import shutil
@@ -28,11 +29,13 @@ class EnvironmentSettings:
     invalid_action_penalty: float
     timeout_penalty: float
     incorrect_candidate_penalty: float
+    early_termination_bonus: float
     use_dynamic_features: bool
     use_pass_history: bool
     warmup_runs: int
     timed_runs: int
     timeout_seconds: float
+    pin_cpu: int | str | None
     weights: RewardWeights
 
     @classmethod
@@ -48,17 +51,40 @@ class EnvironmentSettings:
             invalid_action_penalty=float(env["invalid_action_penalty"]),
             timeout_penalty=float(env["timeout_penalty"]),
             incorrect_candidate_penalty=float(env["incorrect_candidate_penalty"]),
+            early_termination_bonus=float(
+                env.get("early_termination_bonus", 0.0)
+            ),
             use_dynamic_features=bool(env["use_dynamic_features"]),
             use_pass_history=bool(env["use_pass_history"]),
             warmup_runs=int(measurement["warmup_runs"]),
             timed_runs=int(measurement["timed_runs"]),
             timeout_seconds=float(measurement["timeout_seconds"]),
+            pin_cpu=measurement.get("pin_cpu"),
             weights=RewardWeights(
                 runtime=float(reward["runtime_weight"]),
                 size=float(reward["size_weight"]),
                 compilation=float(reward["compilation_weight"]),
             ),
         )
+
+    @classmethod
+    def load_frozen_reward(
+        cls,
+        path: str | Path = "configs/environment.yaml",
+        selection_path: str | Path = "experiments/results/selected_reward.json",
+    ) -> "EnvironmentSettings":
+        settings = cls.load(path)
+        selected_path = Path(selection_path)
+        if not selected_path.is_file():
+            return settings
+        value = json.loads(selected_path.read_text(encoding="utf-8"))
+        definition = value["selected"]["definition"]
+        overrides: dict[str, Any] = dict(definition.get("settings", {}))
+        if "weights" in definition:
+            overrides["weights"] = RewardWeights(
+                *(float(item) for item in definition["weights"])
+            )
+        return settings.with_overrides(overrides)
 
     def with_overrides(self, overrides: Mapping[str, Any]) -> "EnvironmentSettings":
         values = {
@@ -67,11 +93,13 @@ class EnvironmentSettings:
             "invalid_action_penalty": self.invalid_action_penalty,
             "timeout_penalty": self.timeout_penalty,
             "incorrect_candidate_penalty": self.incorrect_candidate_penalty,
+            "early_termination_bonus": self.early_termination_bonus,
             "use_dynamic_features": self.use_dynamic_features,
             "use_pass_history": self.use_pass_history,
             "warmup_runs": self.warmup_runs,
             "timed_runs": self.timed_runs,
             "timeout_seconds": self.timeout_seconds,
+            "pin_cpu": self.pin_cpu,
             "weights": self.weights,
         }
         values.update(overrides)
@@ -129,7 +157,7 @@ class LLVMOptimizationEnv(GymEnv):
             2 * self.feature_dim
             + self.pass_action_count
             + len(self.action_names)
-            + 3
+            + 10
         )
         self.normalizer = normalizer or ObservationNormalizer.identity(self.observation_dim)
         self.action_space = Discrete(len(self.action_names), seed=seed)
@@ -147,6 +175,7 @@ class LLVMOptimizationEnv(GymEnv):
             warmup_runs=settings.warmup_runs,
             timed_runs=settings.timed_runs,
             timeout_seconds=settings.timeout_seconds,
+            pin_cpu=settings.pin_cpu,
         )
         self.reward = RewardCalculator(
             settings.weights, settings.compilation_budget_seconds
@@ -182,6 +211,12 @@ class LLVMOptimizationEnv(GymEnv):
         self.episode_id = ""
         self.episode_evaluations = 0
         self.episode_failures = 0
+        self.last_pass_changed = 0.0
+        self.last_pass_success = 0.0
+        self.last_pass_cost_fraction = 0.0
+        self.last_candidate_success = 0.0
+        self.last_optimization_remark_fraction = 0.0
+        self.transition_observation: list[float] = []
 
     def seed(self, seed: int | None = None) -> list[int | None]:
         self.random.seed(seed)
@@ -283,7 +318,19 @@ class LLVMOptimizationEnv(GymEnv):
             + deltas
             + history
             + previous_action
-            + [step_fraction, compile_fraction, 1.0 - compile_fraction]
+            + [
+                step_fraction,
+                compile_fraction,
+                1.0 - compile_fraction,
+                self.episode_evaluations / max(self.settings.max_actions, 1),
+                self.episode_failures
+                / max(self.episode_failures + self.episode_evaluations, 1),
+                self.last_pass_changed,
+                self.last_pass_success,
+                self.last_pass_cost_fraction,
+                self.last_candidate_success,
+                self.last_optimization_remark_fraction,
+            ]
         )
 
     def _observation(self):
@@ -329,11 +376,19 @@ class LLVMOptimizationEnv(GymEnv):
             )
 
         action = int(action)
+        self.transition_observation = self._raw_observation()
         if action == self.stop_action:
-            return self._observation(), 0.0, True, False, {
+            remaining_steps = max(
+                self.settings.max_actions - self.steps, 0
+            ) / max(self.settings.max_actions, 1)
+            reward = self.settings.early_termination_bonus * remaining_steps
+            info = {
                 **self._info(),
                 "stopped": True,
+                "early_termination_bonus": reward,
             }
+            self._append_transition(action, reward, True, False, info)
+            return self._observation(), reward, True, False, info
 
         previous_metrics = self.current_metrics
         output = (
@@ -353,6 +408,17 @@ class LLVMOptimizationEnv(GymEnv):
         )
         self.cumulative_pass_seconds += result.elapsed_seconds
         self.cumulative_compilation_seconds += result.elapsed_seconds
+        self.last_pass_changed = float(result.changed is True)
+        self.last_pass_success = float(result.success)
+        self.last_pass_cost_fraction = min(
+            result.elapsed_seconds
+            / max(self.settings.compilation_budget_seconds, 1e-12),
+            1.0,
+        )
+        self.last_candidate_success = 0.0
+        self.last_optimization_remark_fraction = min(
+            result.optimization_remark_count / 100.0, 1.0
+        )
         if not result.success:
             self.episode_failures += 1
             self.current_bitcode = self.current_bitcode
@@ -361,13 +427,17 @@ class LLVMOptimizationEnv(GymEnv):
                 if "timed out" in (result.error or "")
                 else self.settings.invalid_action_penalty
             )
-            return self._finalize_failure(penalty, result.as_dict())
+            return self._finalize_failure(
+                self.reward.failure_penalty(penalty, result.elapsed_seconds),
+                result.as_dict(),
+            )
 
         metrics = self.runner.evaluate_bitcode(
             self.program,
             output,
             label=f"{self.episode_id}-step-{self.steps:03d}",
             optimization_seconds=result.elapsed_seconds,
+            reference=self.reference_metrics,
             metadata={
                 "episode_id": self.episode_id,
                 "action": self.action_names[action],
@@ -378,18 +448,26 @@ class LLVMOptimizationEnv(GymEnv):
         incremental_seconds = result.elapsed_seconds + metrics.compilation_seconds
         self.cumulative_compilation_seconds += metrics.compilation_seconds
         if not metrics.correctness:
+            self.last_candidate_success = 0.0
             self.episode_failures += 1
             return self._finalize_failure(
-                self.settings.incorrect_candidate_penalty,
+                self.reward.failure_penalty(
+                    self.settings.incorrect_candidate_penalty,
+                    incremental_seconds,
+                ),
                 metrics.as_dict(),
             )
 
+        self.last_candidate_success = 1.0
         self.previous_raw_features = self.raw_features
         self.raw_features = tuple(self.feature_extractor.vector(output))
         self.current_bitcode = output
         self.current_metrics = metrics
         reward = self.reward.incremental(
-            previous_metrics, metrics, incremental_seconds
+            self.reference_metrics,
+            previous_metrics,
+            metrics,
+            incremental_seconds,
         )
         score = self.settings.weights.scalar_quality(
             metrics,
@@ -420,6 +498,16 @@ class LLVMOptimizationEnv(GymEnv):
             "candidate_executable_size_bytes": metrics.executable_size_bytes,
             "candidate_compilation_seconds": metrics.compilation_seconds,
             "candidate_optimization_seconds": metrics.optimization_seconds,
+            "runtime_improvement_from_o0": self.reward.runtime_improvement(
+                self.reference_metrics, metrics
+            ),
+            "search_compile_cost_seconds": self.cumulative_compilation_seconds,
+            "final_program_compilation_seconds": metrics.compilation_seconds,
+            "remaining_compilation_budget_seconds": max(
+                self.settings.compilation_budget_seconds
+                - self.cumulative_compilation_seconds,
+                0.0,
+            ),
             "candidate_bitcode": str(output),
             "cumulative_pass_seconds": self.cumulative_pass_seconds,
             "cumulative_compilation_seconds": (
@@ -471,6 +559,7 @@ class LLVMOptimizationEnv(GymEnv):
                 "step": self.steps,
                 "action_id": action,
                 "action_name": self.action_names[action],
+                "raw_observation": self.transition_observation,
                 "reward": reward,
                 "terminated": terminated,
                 "truncated": truncated,

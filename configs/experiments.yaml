@@ -6,7 +6,29 @@ study:
     - 29
     - 41
     - 53
+    - 67
+    - 79
+    - 89
+    - 101
+    - 113
   random_search_trials: 8
+  search_budgets_seconds:
+    - 0.1
+    - 0.25
+    - 0.5
+    - 1.0
+  training_episode_budgets:
+    - 12
+    - 24
+    - 48
+  independent_unit: program
+  family_holdout_folds:
+    - dense-numerical
+    - integer-array
+    - control-search
+    - recurrence
+    - memory-irregular
+    - small-overhead
   evaluation_splits:
     - validation
     - test
@@ -20,4 +42,4 @@ study:
     - O2
     - O3
     - Oz
-  evaluation_repeats: 3
+  evaluation_repeats: 12

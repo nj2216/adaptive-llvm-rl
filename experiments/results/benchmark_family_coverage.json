@@ -1,0 +1,60 @@
+{
+  "control-search": {
+    "program_count": 4,
+    "representation": "sufficient",
+    "program_ids": [
+      "binary-search",
+      "prime-count",
+      "shortest-paths",
+      "mibench-qsort-small"
+    ]
+  },
+  "dense-numerical": {
+    "program_count": 8,
+    "representation": "sufficient",
+    "program_ids": [
+      "matrix-multiply",
+      "jacobi-stencil",
+      "vector-reduction",
+      "convolution-2d",
+      "n-body-step",
+      "heat-diffusion",
+      "dot-product",
+      "polybench-jacobi-2d"
+    ]
+  },
+  "integer-array": {
+    "program_count": 5,
+    "representation": "sufficient",
+    "program_ids": [
+      "prefix-sum",
+      "histogram",
+      "insertion-sort",
+      "heap-sort",
+      "merge-sort"
+    ]
+  },
+  "memory-irregular": {
+    "program_count": 2,
+    "representation": "limited",
+    "program_ids": [
+      "sparse-matvec",
+      "string-hash"
+    ]
+  },
+  "recurrence": {
+    "program_count": 2,
+    "representation": "limited",
+    "program_ids": [
+      "edit-distance",
+      "fibonacci-dp"
+    ]
+  },
+  "small-overhead": {
+    "program_count": 1,
+    "representation": "single",
+    "program_ids": [
+      "small-checksum"
+    ]
+  }
+}

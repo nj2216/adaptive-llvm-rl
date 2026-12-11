@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import time
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, Sequence
 
 import yaml
 
@@ -59,11 +59,19 @@ def train_agent(
     training_episodes: int | None = None,
     settings_overrides: dict[str, Any] | None = None,
     action_subset: tuple[str, ...] | None = None,
+    training_programs: Sequence[str] | None = None,
+    checkpoint_episodes: Sequence[int] | None = None,
 ) -> dict[str, Any]:
     compiler = CompilerConfig.load(compiler_path)
     catalog = BenchmarkCatalog(benchmarks_path)
     settings = EnvironmentSettings.load(environment_path)
-    train_programs = [program.program_id for program in catalog.for_split("train")]
+    train_programs = list(
+        (program.program_id for program in catalog.for_split("train"))
+        if training_programs is None
+        else training_programs
+    )
+    if not train_programs:
+        raise RuntimeError("At least one training program is required")
     if algorithm not in {"ppo", "dqn", "double_dqn"}:
         raise ValueError(f"Unknown algorithm: {algorithm}")
     normalizer = ObservationNormalizer.load(normalizer_path)
@@ -107,6 +115,7 @@ def train_agent(
         "episode_rewards": [],
         "training_wall_seconds": 0.0,
         "checkpoint": str(checkpoint),
+        "intermediate_checkpoints": [],
     }
     started = time.perf_counter()
     for episode in range(episodes):
@@ -153,12 +162,26 @@ def train_agent(
                 "steps": steps,
                 "episode_reward": total_reward,
                 "actions": info["actions"],
+                "best_actions": info["best_actions"],
                 "best_score": info["best_score"],
                 "best_runtime_seconds": info["best_runtime_seconds"],
                 "best_executable_size_bytes": info["best_executable_size_bytes"],
                 "training_metrics": episode_metrics,
             },
         )
+        if checkpoint_episodes and (episode + 1) in set(checkpoint_episodes):
+            snapshot = checkpoint.with_name(
+                f"{checkpoint.stem}-episodes-{episode + 1}{checkpoint.suffix}"
+            )
+            agent.save(snapshot)
+            summary["intermediate_checkpoints"].append(
+                {
+                    "episode": episode + 1,
+                    "checkpoint": str(snapshot),
+                    "cumulative_training_wall_seconds": time.perf_counter()
+                    - started,
+                }
+            )
     summary["training_wall_seconds"] = time.perf_counter() - started
     agent.save(checkpoint)
     return summary

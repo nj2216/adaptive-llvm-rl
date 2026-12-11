@@ -32,6 +32,19 @@ The central hypothesis is not that RL must outperform LLVM `-O2` or `-O3`. It is
 
 A critical research requirement is to distinguish a genuinely new contribution from prior work on compiler phase ordering, ML-guided optimization, and LLVM autotuning. The proposed novelty must be validated through a current literature review and experiments, not assumed.
 
+## Revised experimental design
+
+- Use 22 independent identities initially: 10 train, 4 validation, 6 test, and 2 external programs. Never place a source variant or alternate input from one identity in another split.
+- Use 10 main seeds while retaining the original five for continuity. Report raw per-seed and per-program results; use the program as the independent generalization unit and bootstrap geometric-mean confidence intervals over programs.
+- Measure 2 warmups and 12 timed runs, report median and variability, randomize method order, pin benchmark children to an allowed CPU, and record CPU, frequency, temperature, load, and affinity. Training and timed evaluation remain sequential.
+- Define speedup as \(S_{p,m}=T_{p,O0}/T_{p,m}\). Measure one repeated-median `-O0` reference per program and reuse exactly those samples for every method.
+- Compare `-O0`, `-O2`, `-O3`, `-Oz`, fixed heuristic, random search, greedy search, and a best training-discovered sequence under matched compiler-time budgets.
+- Optimize runtime under an explicit search-cost constraint, \(\min T_{candidate}\) subject to \(C_{search}\leq B\), for 0.1, 0.25, 0.5, and 1.0 seconds. Keep search compilation and final artifact compilation separate.
+- Tune compilation-penalty weights only on validation programs with fixed splits, budgets, and seeds. Evaluate the selected configuration once on test programs.
+- Rotate six workload-family holdouts to distinguish transferable policy behavior from program-family memorization.
+
+Before expanding PPO or DQN, compare greedy and random search with a contextual bandit and a Random Forest/XGBoost pass-outcome predictor using the same feature vector and budget. These experiments ask whether sequential RL is necessary rather than assuming it. Candidate labels should predict whether the next pass improves normalized runtime, whether the candidate is valid, and expected compilation cost.
+
 ---
 
 # 2. Research title

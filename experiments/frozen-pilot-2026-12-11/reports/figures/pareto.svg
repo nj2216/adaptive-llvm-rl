@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="620" viewBox="0 0 900 620">
+<style>
+text{font:13px sans-serif;fill:#17202a}.title{font-size:20px;font-weight:bold}.axis{stroke:#566573;stroke-width:1}.grid{stroke:#d5d8dc;stroke-width:1}.label{font-size:12px}.value{font-weight:bold}
+</style>
+<rect width="100%" height="100%" fill="white"/><text class="title" x="50" y="35">Runtime-speedup and code-size Pareto frontier</text>
+<line class="grid" x1="90" y1="70" x2="90" y2="550"/>
+<line class="grid" x1="90" y1="550" x2="850" y2="550"/>
+<text x="90" y="572" text-anchor="middle">-0.020</text>
+<text x="82" y="554" text-anchor="end">1.625</text>
+<line class="grid" x1="280.0" y1="70" x2="280.0" y2="550"/>
+<line class="grid" x1="90" y1="430.0" x2="850" y2="430.0"/>
+<text x="280.0" y="572" text-anchor="middle">-0.015</text>
+<text x="82" y="434.0" text-anchor="end">1.427</text>
+<line class="grid" x1="470.0" y1="70" x2="470.0" y2="550"/>
+<line class="grid" x1="90" y1="310.0" x2="850" y2="310.0"/>
+<text x="470.0" y="572" text-anchor="middle">-0.010</text>
+<text x="82" y="314.0" text-anchor="end">1.229</text>
+<line class="grid" x1="660.0" y1="70" x2="660.0" y2="550"/>
+<line class="grid" x1="90" y1="190.0" x2="850" y2="190.0"/>
+<text x="660.0" y="572" text-anchor="middle">-0.005</text>
+<text x="82" y="194.0" text-anchor="end">1.031</text>
+<line class="grid" x1="850" y1="70" x2="850" y2="550"/>
+<line class="grid" x1="90" y1="70" x2="850" y2="70"/>
+<text x="850" y="572" text-anchor="middle">0.000</text>
+<text x="82" y="74" text-anchor="end">0.833</text>
+<circle cx="486.16" cy="307.47" r="7" fill="#2980b9"/>
+<text class="label" x="496.16" y="302.47">double_dqn</text>
+<circle cx="492.05" cy="354.74" r="7" fill="#2980b9"/>
+<text class="label" x="502.05" y="349.74">dqn</text>
+<circle cx="90.00" cy="233.44" r="7" fill="#2980b9"/>
+<text class="label" x="100.00" y="228.44">fixed-budget-random-search</text>
+<circle cx="796.12" cy="254.61" r="7" fill="#2980b9"/>
+<text class="label" x="806.12" y="249.61">heuristic-fixed-order</text>
+<circle cx="850.00" cy="550.00" r="7" fill="#e74c3c"/>
+<text class="label" x="860.00" y="545.00">llvm-O0</text>
+<circle cx="838.07" cy="186.00" r="7" fill="#2980b9"/>
+<text class="label" x="848.07" y="181.00">llvm-O2</text>
+<circle cx="838.07" cy="266.59" r="7" fill="#2980b9"/>
+<text class="label" x="848.07" y="261.59">llvm-O3</text>
+<circle cx="838.07" cy="70.00" r="7" fill="#e74c3c"/>
+<text class="label" x="848.07" y="65.00">llvm-Oz</text>
+<circle cx="833.34" cy="376.28" r="7" fill="#2980b9"/>
+<text class="label" x="843.34" y="371.28">ppo</text>
+<circle cx="828.45" cy="349.06" r="7" fill="#2980b9"/>
+<text class="label" x="838.45" y="344.06">random-pass-selection</text>
+<text x="470.0" y="600" text-anchor="middle">Mean O0 code-size reduction</text>
+<text transform="translate(25 310.0) rotate(-90)" text-anchor="middle">Geometric-mean O0 speedup</text>
+</svg>

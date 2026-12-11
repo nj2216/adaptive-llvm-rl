@@ -35,7 +35,7 @@ not model inputs.
 
 ## Observation
 
-The environment's 64-value observation is:
+The environment's 71-value observation is:
 
 - current 23 IR features (or frozen initial features in the static ablation),
 - 23 differences from the preceding accepted state,
@@ -43,11 +43,17 @@ The environment's 64-value observation is:
 - 8-value one-hot previous action (including STOP),
 - action-step fraction,
 - compilation-budget fraction,
-- remaining-budget fraction.
+- remaining-budget fraction,
+- normalized candidate-evaluation count,
+- failed-candidate fraction,
+- last pass change and success,
+- last pass cost as a budget fraction,
+- last candidate correctness,
+- normalized LLVM optimization-remark count.
 
 The normalizer is fitted from training programs only. For this study it uses
 one initial state plus the independently reset result of each of the seven
-passes for each of the three identity-separated training programs. Its mean and
+passes for each of the ten identity-separated training programs. Its mean and
 standard deviation are stored in `experiments/normalizers/train-split.json`;
 values outside 20 standard deviations are clipped. Every ablation representation
 has a separately fitted train-only normalizer.
@@ -76,13 +82,15 @@ at module-pipeline entry on the pinned build. The reduced-action ablation uses
 For consecutive valid candidates, reward is:
 
 ```text
-- w_T log(T_t / T_(t-1))
-- w_Z log(Z_t / Z_(t-1))
+w_T (T_(t-1) - T_t) / T_O0
++ w_Z (Z_(t-1) - Z_t) / Z_O0
 - w_C ΔC / C_max
 ```
 
-Default weights are `(0.5, 0.3, 0.2)`. `ΔC` is the measured pass plus candidate
-compile/link wall time, excluding benchmark execution and offline RL training.
+Default weights are `(0.5, 0.3, 0.2)` before the validation reward sweep. `ΔC`
+is the measured pass plus candidate compile/link wall time, excluding benchmark
+execution and offline RL training. Search cost and final program compilation
+remain separate fields in every result.
 Incorrect candidates receive `-3`; pass failures receive `-2`. A compiler or
 candidate timeout has the same explicit failure path. A failed transition does
 not replace current bitcode or features.
@@ -159,7 +167,7 @@ Upstream code stays outside source control under ignored `benchmarks/vendor/`.
 
 Normalization requires only one run because its purpose is fixed-state
 extraction after one transformation. Training, ablations, final evaluation,
-and direct optimization-level baselines use one warmup and three timed runs
+and direct optimization-level baselines use two warmups and twelve timed runs
 with the median. Training and evaluation therefore share measurement
 semantics.
 

@@ -57,6 +57,12 @@ class EnvironmentTests(unittest.TestCase):
             self.assertFalse(truncated)
             self.assertTrue(info["correctness"])
             self.assertEqual(["instcombine"], info["actions"])
+            self.assertIn("search_compile_cost_seconds", info)
+            self.assertIn("final_program_compilation_seconds", info)
+            self.assertGreaterEqual(
+                info["search_compile_cost_seconds"],
+                info["final_program_compilation_seconds"],
+            )
             self.assertTrue(Path(info["best_bitcode"]).is_file())
 
             observation, reward, terminated, truncated, info = environment.step(
