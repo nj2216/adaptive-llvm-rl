@@ -1231,3 +1231,25 @@ The project should be treated as a **compiler-systems research project first and
 The most important asset is not the neural network. It is a trustworthy experimental environment that applies real LLVM transformations, measures their effects correctly, preserves program behavior, and provides comparable observations and rewards to all three RL algorithms.
 
 Build that foundation first. Then the PPO, DQN, and Double DQN comparison will be meaningful, reproducible, and potentially publishable.
+
+---
+
+# Implementation status and deviations (2026-12-10)
+
+- Stages 1–10 have executable code, actual saved experiments, tests, generated
+  analysis, and documentation. The detailed outcome is in
+  `docs/experimental_results.md`.
+- LLVM 18.1.3 was pinned instead of 18.1.8 because it was the compatible
+  available Ubuntu package.
+- The implementation uses explicit pure-Python neural networks rather than
+  a third-party framework because external wheel installation was not
+  authorized. The Double DQN target is implemented and unit-tested directly.
+- PolyBench/C and MiBench were integrated at pinned commits. Stable cBench
+  retrieval was unavailable and is a documented limitation.
+- The completed study used three train, one validation, two test, and two
+  external programs, five RL seeds, 12 episodes per training run, and
+  three timed evaluation samples. This is a pilot-scale, CPU-limited study.
+- All 170 main and 24 ablation candidates passed verifier and differential
+  correctness checks. The learned methods did not outperform LLVM `-O2`;
+  statistical comparisons were inconclusive. No novelty or superiority claim
+  is made.

@@ -1,0 +1,19 @@
+{
+  "polybench": {
+    "name": "PolyBench/C 4.2.1",
+    "repository": "https://github.com/MatthiasJReisinger/PolyBenchC-4.2.1",
+    "commit": "3e872547cef7e5c9909422ef1e6af03cf4e56072",
+    "license": "BSD-style (see upstream utilities header)"
+  },
+  "mibench": {
+    "name": "MiBench",
+    "repository": "https://github.com/embecosm/mibench",
+    "commit": "0f3cbcf6b3d589a2b0753cfb9289ddf40b6b9ed8",
+    "license": "per-program notices in upstream tree"
+  },
+  "cbench": {
+    "status": "blocked",
+    "reason": "The research plan's information URL was not available as a pinned source archive in this environment.",
+    "alternative": "Local embedded/systems-shaped programs are used; import support remains available through manifests."
+  }
+}

@@ -1,0 +1,25 @@
+ablation_seed: 97
+training_episodes_per_variant: 6
+variants:
+  - name: dynamic-full
+    settings: {}
+  - name: static-features
+    settings:
+      use_dynamic_features: false
+  - name: no-pass-history
+    settings:
+      use_pass_history: false
+  - name: runtime-only
+    weights: [1.0, 0.0, 0.0]
+  - name: size-only
+    weights: [0.0, 1.0, 0.0]
+  - name: no-compilation-penalty
+    weights: [0.6, 0.4, 0.0]
+  - name: short-budget
+    settings:
+      max_actions: 3
+  - name: reduced-action-set
+    actions:
+      - instcombine
+      - simplifycfg
+      - gvn

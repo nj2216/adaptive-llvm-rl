@@ -1,0 +1,11 @@
+.venv/
+build/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+benchmarks/vendor/
+experiments/artifacts/
+experiments/checkpoints/*.pt
+*.bc
+*.ll
+*.out

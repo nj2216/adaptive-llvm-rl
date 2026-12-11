@@ -1,0 +1,12 @@
+name: adaptive-llvm-rl
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12.3
+  - llvmdev=18.1.3
+  - clang=18.1.3
+  - cmake=3.28.3
+  - ninja=1.11.1
+  - pip
+  - pip:
+      - -r requirements.txt

@@ -1,0 +1,11 @@
+{
+  "training_programs": [
+    "matrix-multiply",
+    "jacobi-stencil",
+    "vector-reduction"
+  ],
+  "rows": 21,
+  "observation_dimension": 64,
+  "dynamic_features": true,
+  "normalization_source": "train split only"
+}
