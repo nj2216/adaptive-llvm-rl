@@ -17,11 +17,11 @@ PolyBench/C 4.2.1 workload, and one MiBench workload.
 
 All 170 main summary records and all 24 ablation records passed LLVM
 verification and differential correctness. The committed-revision run also
-preserves 1,889 pass attempts, including five rejected failures, plus every one
+preserves 1,895 pass attempts, including five rejected failures, plus every one
 of 200 fixed-search trials. On the five-program evaluation set, PPO, DQN, and
-Double DQN had geometric-mean `-O0` speedups of **1.164**, **1.217**, and
-**1.202**, versus **1.378** for `-O2`. Exact paired tests were not significant
-after Holm correction. Fixed-budget random search reached **1.260**, but used
+Double DQN had geometric-mean `-O0` speedups of **1.119**, **1.155**, and
+**1.233**, versus **1.433** for `-O2`. Exact paired tests were not significant
+after Holm correction. Fixed-budget random search reached **1.355**, but used
 about **47.8 candidate evaluations per program** versus about **5.2–6.0** for
 the learned methods. These results are small-corpus negative/inconclusive
 findings, not evidence of general RL superiority.

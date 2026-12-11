@@ -4,29 +4,29 @@ text{font:13px sans-serif;fill:#17202a}.title{font-size:20px;font-weight:bold}.a
 </style>
 <rect width="100%" height="100%" fill="white"/><text class="title" x="50" y="35">Ablation geometric-mean log speedup</text>
 <text class="label" x="240" y="87" text-anchor="end">dynamic-full</text>
-<rect x="250.00" y="73" width="185.05" height="20" fill="#d35400"/>
-<text class="value" x="440.05" y="88">0.0565</text>
+<rect x="250.00" y="73" width="183.33" height="20" fill="#d35400"/>
+<text class="value" x="438.33" y="88">0.0366</text>
 <text class="label" x="240" y="121" text-anchor="end">no-compilation-penalty</text>
-<rect x="250.00" y="107" width="204.15" height="20" fill="#d35400"/>
-<text class="value" x="459.15" y="122">0.0623</text>
+<rect x="250.00" y="107" width="610.00" height="20" fill="#d35400"/>
+<text class="value" x="865.00" y="122">0.1219</text>
 <text class="label" x="240" y="155" text-anchor="end">no-pass-history</text>
-<rect x="250.00" y="141" width="287.72" height="20" fill="#d35400"/>
-<text class="value" x="542.72" y="156">0.0878</text>
+<rect x="250.00" y="141" width="1.00" height="20" fill="#d35400"/>
+<text class="value" x="255.00" y="156">0.0000</text>
 <text class="label" x="240" y="189" text-anchor="end">reduced-action-set</text>
 <rect x="250.00" y="175" width="1.00" height="20" fill="#d35400"/>
 <text class="value" x="255.00" y="190">0.0000</text>
 <text class="label" x="240" y="223" text-anchor="end">runtime-only</text>
-<rect x="250.00" y="209" width="393.66" height="20" fill="#d35400"/>
-<text class="value" x="648.66" y="224">0.1202</text>
+<rect x="250.00" y="209" width="172.69" height="20" fill="#d35400"/>
+<text class="value" x="427.69" y="224">0.0345</text>
 <text class="label" x="240" y="257" text-anchor="end">short-budget</text>
-<rect x="250.00" y="243" width="610.00" height="20" fill="#d35400"/>
-<text class="value" x="865.00" y="258">0.1862</text>
+<rect x="250.00" y="243" width="1.00" height="20" fill="#d35400"/>
+<text class="value" x="255.00" y="258">0.0000</text>
 <text class="label" x="240" y="291" text-anchor="end">size-only</text>
 <rect x="250.00" y="277" width="1.00" height="20" fill="#d35400"/>
 <text class="value" x="255.00" y="292">0.0000</text>
 <text class="label" x="240" y="325" text-anchor="end">static-features</text>
-<rect x="250.00" y="311" width="512.40" height="20" fill="#d35400"/>
-<text class="value" x="767.40" y="326">0.1564</text>
+<rect x="250.00" y="311" width="36.45" height="20" fill="#d35400"/>
+<text class="value" x="291.45" y="326">0.0073</text>
 <line class="axis" x1="250" y1="346" x2="870" y2="346"/>
 <text x="250" y="379">Mean log speedup</text>
 </svg>
