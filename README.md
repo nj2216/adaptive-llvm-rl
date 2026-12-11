@@ -15,14 +15,16 @@ PolyBench/C 4.2.1 workload, and one MiBench workload.
 
 ## Current result
 
-All 170 main evaluation candidates and all 24 ablation candidates passed LLVM
-verification and differential correctness tests. On the five-program evaluation
-set, PPO, DQN, and Double DQN had geometric-mean `-O0` speedups of **1.082**,
-**1.081**, and **1.078**, versus **1.427** for `-O2`. Exact paired tests were
-not significant after Holm correction. Fixed-budget random search reached
-**1.358**, but used about **47.8 candidate evaluations per program** versus
-about **5.4–5.6** for the learned methods. These results are small-corpus
-negative/inconclusive findings, not evidence of general RL superiority.
+All 170 main summary records and all 24 ablation records passed LLVM
+verification and differential correctness. The committed-revision run also
+preserves 1,889 pass attempts, including five rejected failures, plus every one
+of 200 fixed-search trials. On the five-program evaluation set, PPO, DQN, and
+Double DQN had geometric-mean `-O0` speedups of **1.164**, **1.217**, and
+**1.202**, versus **1.378** for `-O2`. Exact paired tests were not significant
+after Holm correction. Fixed-budget random search reached **1.260**, but used
+about **47.8 candidate evaluations per program** versus about **5.2–6.0** for
+the learned methods. These results are small-corpus negative/inconclusive
+findings, not evidence of general RL superiority.
 
 See [`docs/experimental_results.md`](docs/experimental_results.md) and the
 generated [`reports`](reports).
@@ -74,10 +76,12 @@ python3 -m evaluation.statistical_analysis
 python3 -m evaluation.generate_figures
 ```
 
-Main raw results are under `experiments/results/`, configuration and tool
-hashes are in `experiments/results/manifest.json`, transition/training logs are
-under `experiments/transitions/` and `experiments/logs/`, and model checkpoints
-are under `experiments/checkpoints/`.
+Main raw summaries, all random-search trials, and every baseline/agent
+candidate attempt are under `experiments/results/`. Configuration, source,
+benchmark, plugin, and tool hashes plus the committed implementation revision
+are in `experiments/results/manifest.json`. Training transitions/logs are under
+`experiments/transitions/` and `experiments/logs/`, and checkpoints are under
+`experiments/checkpoints/`.
 
 ## Repository map
 

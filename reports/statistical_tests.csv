@@ -1,7 +1,7 @@
 baseline,effect_size_dz,mean_difference,method,metric,p_value_exact,p_value_holm,paired_programs,wilcoxon_statistic
-llvm-O2,-0.8310955717941482,-0.44429981567035615,ppo,speedup_geomean,0.1875,1.0,5,2.0
-llvm-O2,-0.8181194540530562,-0.44490024319136845,dqn,speedup_geomean,0.1875,1.0,5,2.0
-llvm-O2,-0.8625808594755311,-0.4481093218002717,double_dqn,speedup_geomean,0.1875,1.0,5,2.0
-llvm-O2,-0.06650534992022984,-0.00012549326833797585,ppo,size_reduction_mean,1.0,1.0,5,1.0
+llvm-O2,-0.5039968306196023,-0.37953084858970865,ppo,speedup_geomean,0.625,1.0,5,5.0
+llvm-O2,-0.40332109952065087,-0.32327462294473175,dqn,speedup_geomean,0.8125,1.0,5,6.0
+llvm-O2,-0.4160426339755569,-0.3419133725480301,double_dqn,speedup_geomean,0.8125,1.0,5,6.0
+llvm-O2,0.07648543795662585,0.00018700673166202418,ppo,size_reduction_mean,1.0,1.0,5,1.0
 llvm-O2,-0.40314549895004054,-0.009190894846796657,dqn,size_reduction_mean,1.0,1.0,5,1.0
-llvm-O2,0.07648543795662585,0.00018700673166202418,double_dqn,size_reduction_mean,1.0,1.0,5,1.0
+llvm-O2,-0.40314549895004054,-0.009190894846796657,double_dqn,size_reduction_mean,1.0,1.0,5,1.0

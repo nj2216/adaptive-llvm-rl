@@ -46,10 +46,11 @@ The environment's 64-value observation is:
 - remaining-budget fraction.
 
 The normalizer is fitted from training programs only. For this study it uses
-initial states and accepted states from applying all seven passes to the
-three identity-separated training programs. Its mean and standard deviation are
-stored in `experiments/normalizers/train-split.json`; values outside 20
-standard deviations are clipped.
+one initial state plus the independently reset result of each of the seven
+passes for each of the three identity-separated training programs. Its mean and
+standard deviation are stored in `experiments/normalizers/train-split.json`;
+values outside 20 standard deviations are clipped. Every ablation representation
+has a separately fitted train-only normalizer.
 
 ## Actions and pass scopes
 
@@ -156,9 +157,11 @@ Upstream code stays outside source control under ignored `benchmarks/vendor/`.
 
 ## Measurement
 
-Training and normalization use one timed candidate run and no warmup to bound
-cost. Final evaluation uses one warmup and three timed runs with the median.
-Direct optimization-level baselines use the same repetition rule.
+Normalization requires only one run because its purpose is fixed-state
+extraction after one transformation. Training, ablations, final evaluation,
+and direct optimization-level baselines use one warmup and three timed runs
+with the median. Training and evaluation therefore share measurement
+semantics.
 
 Timing separates:
 

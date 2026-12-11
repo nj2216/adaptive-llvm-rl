@@ -4,7 +4,7 @@
     "jacobi-stencil",
     "vector-reduction"
   ],
-  "rows": 21,
+  "rows": 24,
   "observation_dimension": 64,
   "dynamic_features": true,
   "normalization_source": "train split only"

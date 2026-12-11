@@ -51,6 +51,7 @@ def result_record(
                 ],
                 "best_step": environment.best_step,
                 "candidate_evaluations": environment.episode_evaluations,
+                "failed_candidate_attempts": environment.episode_failures,
                 "search_wall_seconds": environment.cumulative_compilation_seconds,
                 "generation_compilation_seconds": (
                     environment.best_cumulative_compilation_seconds

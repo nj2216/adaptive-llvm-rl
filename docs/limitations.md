@@ -18,9 +18,9 @@
   available.
 - Several deterministic programs execute for roughly 1–3 ms, so process
   startup/scheduler noise is a material fraction of runtime.
-- Final evaluation uses median of three timed samples after one warmup. That is
-  more robust than one run but not enough for a high-confidence benchmarking
-  study.
+- Training and final evaluation use the median of three timed samples after
+  one warmup. That is more robust than one run but not enough for a
+  high-confidence benchmarking study.
 - Offline training cost, candidate execution, pass cost, policy inference, and
   compilation are separately logged; their wall clocks nevertheless depend on
   the same constrained machine.
@@ -71,9 +71,9 @@ server, system, C++, or production compiler workloads.
 - The constrained network and manual optimizer have been tested for shape,
   target, checkpoint, and rollout behavior but not compared against a mature
   framework's optimizer.
-- Static/history ablations reuse the base training-split normalizer. The
-  reduced-action set is fitted separately. This controls the tooling dimension
-  but weakens strict ablation isolation.
+- Static/history and reward/budget ablations each use their exact
+  representation's train-only normalizer, avoiding a base-normalizer
+  confound. They remain single-seed and undertrained.
 - Reward weights and action-budget ablations are single-seed; selection among
   them was not used to alter the main test protocol.
 
