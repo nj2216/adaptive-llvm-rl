@@ -3,10 +3,17 @@ from __future__ import annotations
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 from agents.dqn import DoubleDQNAgent, DQNAgent
 from agents.ppo import PPOAgent
 from agents.networks import MLP
+from agents.simple_baselines import (
+    LinearContextualBandit,
+    OptimizationExample,
+    RandomForestBaseline,
+)
+from environment.reward_calculator import RewardCalculator, RewardWeights
 
 
 class AgentTests(unittest.TestCase):
@@ -91,6 +98,53 @@ class AgentTests(unittest.TestCase):
         self.assertIn("policy_loss", metrics)
         self.assertIn("entropy", metrics)
         self.assertEqual([], agent.rollout)
+
+    def test_random_forest_round_trip_and_action_selection(self) -> None:
+        examples = [
+            OptimizationExample((-1.0, 0.0), 0, 0.4),
+            OptimizationExample((-0.5, 0.2), 0, 0.5),
+            OptimizationExample((0.5, 0.8), 1, 0.9),
+            OptimizationExample((1.0, 1.0), 1, 0.8),
+        ]
+        model = RandomForestBaseline(
+            2, 2, seed=31, tree_count=4, min_leaf_size=1
+        )
+        model.fit(examples)
+        with tempfile.TemporaryDirectory() as temporary:
+            checkpoint = model.save(Path(temporary) / "forest.json")
+            restored = RandomForestBaseline.load(checkpoint)
+            self.assertAlmostEqual(
+                model.score((0.8, 0.9), 1),
+                restored.score((0.8, 0.9), 1),
+            )
+
+    def test_contextual_bandit_learns_rewarded_action(self) -> None:
+        bandit = LinearContextualBandit(
+            1, 2, seed=17, regularization=0.1, exploration=0.0
+        )
+        for _ in range(8):
+            bandit.update((1.0,), 1, 1.0)
+            bandit.update((1.0,), 0, -0.5)
+        self.assertEqual(1, bandit.select_action((1.0,), (0, 1)))
+
+    def test_runtime_reward_is_linear_relative_to_o0(self) -> None:
+        reference = SimpleNamespace(
+            runtime_seconds=2.0, executable_size_bytes=100
+        )
+        previous = SimpleNamespace(
+            runtime_seconds=2.0, executable_size_bytes=100
+        )
+        improved = SimpleNamespace(
+            runtime_seconds=1.0, executable_size_bytes=90
+        )
+        reward = RewardCalculator(RewardWeights(1.0, 0.0, 0.0), 1.0)
+        self.assertAlmostEqual(
+            0.5, reward.incremental(reference, previous, improved, 0.1)
+        )
+        self.assertAlmostEqual(
+            0.25,
+            reward.terminal(reference, improved, 0.5, 1.0),
+        )
 
 
 if __name__ == "__main__":

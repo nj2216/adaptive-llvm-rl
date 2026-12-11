@@ -19,24 +19,19 @@ The plan's desired 18.1.8 package was not available in Ubuntu 24.04. The
 available 18.1.3 packages were selected and pinned consistently; CMake refuses
 any other LLVM package version. System GPU acceleration was not assumed.
 
-## LLVM installation
+## Reproducible Conda installation
+
+The preferred path avoids system-wide package installation and is the path in
+`README.md`:
 
 ```bash
-apt-get update
-DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-  clang-18=1:18.1.3-1ubuntu1 \
-  llvm-18=1:18.1.3-1ubuntu1 \
-  llvm-18-dev=1:18.1.3-1ubuntu1 \
-  cmake=3.28.3-1build7 \
-  ninja-build=1.11.1-2
+conda env create --file environment.yml
+conda activate adaptive-llvm-rl
 ```
 
-Some package sources unrelated to Ubuntu returned DNS warnings during setup;
-Ubuntu archives completed the LLVM installation. A later request for
-system-wide Python package installation was not authorized by the execution
-environment. The implementation therefore has no large numerical or ML runtime
-dependency: networks, replay, PPO updates, statistics, and SVG plotting use the
-Python standard library, while the system-provided PyYAML 6.0.1 reads config.
+The environment pins LLVM/Clang, CMake, Ninja, Python, and PyYAML. The learning
+implementation has no numerical or ML wheel dependency: networks, replay,
+PPO, statistics, and SVG plotting use the Python standard library.
 
 ## Build the LLVM plugin
 
@@ -62,13 +57,13 @@ The following operations were executed successfully against a deterministic C
 program:
 
 ```bash
-clang-18 -O0 test.c -o test
-clang-18 -O0 -Xclang -disable-O0-optnone \
+clang -O0 test.c -o test
+clang -O0 -Xclang -disable-O0-optnone \
   -emit-llvm -c test.c -o test.bc
-opt-18 -passes=instcombine -verify-each test.bc -o test.opt.bc
-llvm-dis-18 test.opt.bc -o test.ll
-opt-18 -passes=verify test.opt.bc -disable-output
-clang-18 test.opt.bc -o test.opt
+opt -passes=instcombine -verify-each test.bc -o test.opt.bc
+llvm-dis test.opt.bc -o test.ll
+opt -passes=verify test.opt.bc -disable-output
+clang test.opt.bc -o test.opt
 ./test && ./test.opt
 ```
 
@@ -79,9 +74,9 @@ valid, and the verifier succeeded.
 ## Full feature-extractor check
 
 ```bash
-clang-18 -O0 -Xclang -disable-O0-optnone \
+clang -O0 -Xclang -disable-O0-optnone \
   -emit-llvm -c tests/fixtures/feature_sample.c -o sample.bc
-opt-18 -load-pass-plugin=build/llvm/AmoFeatures.so \
+opt -load-pass-plugin=build/llvm/AmoFeatures.so \
   -passes=amo-features \
   -amo-features-output=features.json \
   sample.bc -disable-output
@@ -109,9 +104,9 @@ portability compromise and is recorded in the limitations.
 ## Pin verification
 
 ```bash
-clang-18 --version | head -n 2
-llvm-config-18 --version
-opt-18 --version | head -n 4
+clang --version | head -n 2
+llvm-config --version
+opt --version | head -n 4
 cmake --version | head -n 1
 python3 --version
 ```

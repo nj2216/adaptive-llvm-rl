@@ -15,9 +15,31 @@ study:
     - ppo
     - dqn
     - double_dqn
+    - random-forest
+    - contextual-bandit
+  reinforcement_learning_algorithms:
+    - ppo
+    - dqn
+    - double_dqn
+  simple_learning_algorithms:
+    - random-forest
+    - contextual-bandit
   baseline_levels:
     - O0
     - O2
     - O3
     - Oz
   evaluation_repeats: 3
+  search_budgets_seconds:
+    - 0.1
+    - 0.25
+    - 0.5
+    - 1.0
+  checkpoint_episodes:
+    - 4
+    - 8
+    - 12
+  model_selection_budget_seconds: 0.5
+  final_splits:
+    - test
+    - external

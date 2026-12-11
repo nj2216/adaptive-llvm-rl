@@ -1,6 +1,9 @@
 #include <stdio.h>
 
-#define N 100000
+#ifndef WORKLOAD_SCALE
+#define WORKLOAD_SCALE 1
+#endif
+#define N (4000000 * WORKLOAD_SCALE)
 
 int main(void) {
   static unsigned values[N];

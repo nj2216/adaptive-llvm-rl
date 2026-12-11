@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import inspect
 import json
 import platform
+import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -13,9 +15,12 @@ import yaml
 
 from agents.training import train_agent
 from environment.benchmark_catalog import BenchmarkCatalog
+from environment.config import CompilerConfig
 from evaluation.evaluate_agents import evaluate_agents
 from evaluation.evaluate_baselines import evaluate_baselines
 from experiments.prepare_normalization import prepare_normalizer
+from experiments.select_models import select_models
+from experiments.train_simple_baselines import train_simple_baseline
 
 
 def read_configuration(path: str = "configs/experiments.yaml") -> dict:
@@ -94,51 +99,163 @@ def run_experiments(
 ) -> Path:
     require_clean_tree()
     configuration = read_configuration()
+    compiler = CompilerConfig.load("configs/compiler.yaml")
+    revised_root = Path("experiments/revised")
+    result_root = revised_root / "results"
     study = configuration["study"]
     selected_seeds = tuple(seeds or study["seeds"])
     trials = int(random_trials or study["random_search_trials"])
     algorithms = tuple(study["algorithms"])
-    manifest_path = Path("experiments/results/manifest.json")
+    reinforcement_learning_algorithms = tuple(
+        study["reinforcement_learning_algorithms"]
+    )
+    simple_learning_algorithms = tuple(
+        study["simple_learning_algorithms"]
+    )
+    budgets = tuple(float(value) for value in study["search_budgets_seconds"])
+    checkpoint_episodes = tuple(int(value) for value in study["checkpoint_episodes"])
+    if "budgets" not in inspect.signature(evaluate_baselines).parameters:
+        raise RuntimeError(
+            "The baseline evaluator must accept the configured compiler-time "
+            "budget matrix before the revised experiment can run"
+        )
+    manifest_path = result_root / "manifest.json"
     started_utc = time.time()
     started = time.perf_counter()
     for path in (
-        "experiments/results/baselines.jsonl",
-        "experiments/results/agents.jsonl",
+        result_root / "baselines.jsonl",
+        result_root / "agents.jsonl",
     ):
         Path(path).unlink(missing_ok=True)
     for algorithm in algorithms:
         for seed in selected_seeds:
-            Path(f"experiments/logs/{algorithm}-seed-{seed}.jsonl").unlink(
+            Path(
+                revised_root / "logs" / f"{algorithm}-seed-{seed}.jsonl"
+            ).unlink(
                 missing_ok=True
             )
             Path(
-                f"experiments/transitions/{algorithm}-seed-{seed}.jsonl"
+                revised_root
+                / "transitions"
+                / f"{algorithm}-seed-{seed}.jsonl"
             ).unlink(missing_ok=True)
 
     prepare_normalizer(
         compiler_path="configs/compiler.yaml",
         benchmarks_path="configs/benchmarks.yaml",
         environment_path="configs/environment.yaml",
-        output_path="experiments/normalizers/train-split.json",
-        artifact_root="experiments/artifacts/normalization",
+        output_path=str(revised_root / "normalizers" / "train-split.json"),
+        artifact_root=str(revised_root / "artifacts" / "normalization"),
     )
     training_summaries = []
     for algorithm in algorithms:
         for seed in selected_seeds:
-            training_summaries.append(
-                train_agent(
+            if algorithm in reinforcement_learning_algorithms:
+                summary = train_agent(
                     algorithm,
                     seed,
                     training_episodes=training_episodes,
+                    checkpoint_episodes=checkpoint_episodes,
+                    normalizer_path=str(
+                        revised_root / "normalizers" / "train-split.json"
+                    ),
+                    log_path=str(
+                        revised_root
+                        / "logs"
+                        / f"{algorithm}-seed-{seed}.jsonl"
+                    ),
+                    transition_log_path=str(
+                        revised_root
+                        / "transitions"
+                        / f"{algorithm}-seed-{seed}.jsonl"
+                    ),
+                    checkpoint_path=str(
+                        revised_root
+                        / "checkpoints"
+                        / f"{algorithm}-seed-{seed}.json"
+                    ),
+                    artifact_root=str(
+                        revised_root
+                        / "artifacts"
+                        / "train"
+                        / algorithm
+                        / f"seed-{seed}"
+                    ),
                 )
+            elif algorithm in simple_learning_algorithms:
+                summary = train_simple_baseline(
+                    algorithm,
+                    seed,
+                    training_episodes=training_episodes or 12,
+                    normalizer_path=str(
+                        revised_root / "normalizers" / "train-split.json"
+                    ),
+                    checkpoint_path=(
+                        revised_root
+                        / "checkpoints"
+                        / f"{algorithm}-seed-{seed}.json"
+                    ),
+                    log_path=(
+                        revised_root
+                        / "logs"
+                        / f"{algorithm}-seed-{seed}.jsonl"
+                    ),
+                    artifact_root=(
+                        revised_root
+                        / "artifacts"
+                        / "train"
+                        / algorithm
+                        / f"seed-{seed}"
+                    ),
+                )
+            else:
+                raise ValueError(f"Unsupported algorithm: {algorithm}")
+            training_summaries.append(summary)
+    training_manifest = result_root / "training.json"
+    training_manifest.parent.mkdir(parents=True, exist_ok=True)
+    training_manifest.write_text(
+        json.dumps(training_summaries, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    selection_path = select_models(
+        training_manifest_path=str(training_manifest),
+        output_path=str(result_root / "model_selection.json"),
+        selected_directory=str(revised_root / "checkpoints" / "selected"),
+        normalizer_path=str(
+            revised_root / "normalizers" / "train-split.json"
+        ),
+        artifact_root=str(revised_root / "artifacts" / "model-selection"),
+    )
+    selected_directory = revised_root / "checkpoints" / "selected"
+    for algorithm in simple_learning_algorithms:
+        for seed in selected_seeds:
+            shutil.copy2(
+                Path(
+                    revised_root
+                    / "checkpoints"
+                    / f"{algorithm}-seed-{seed}.json"
+                ),
+                selected_directory / f"{algorithm}-seed-{seed}.json",
             )
     baseline_path = evaluate_baselines(
         seeds=selected_seeds,
         random_trials=trials,
+        budgets=budgets,
+        output_path=str(result_root / "baselines.jsonl"),
+        normalizer_path=str(
+            revised_root / "normalizers" / "train-split.json"
+        ),
     )
     agent_path = evaluate_agents(
         algorithms=algorithms,
         seeds=selected_seeds,
+        checkpoint_directory=str(selected_directory),
+        output_path=str(result_root / "agents.jsonl"),
+        splits=tuple(study["final_splits"]),
+        budgets=budgets,
+        normalizer_path=str(
+            revised_root / "normalizers" / "train-split.json"
+        ),
     )
     manifest = {
         "study": study,
@@ -154,13 +271,13 @@ def run_experiments(
             else None
         ),
         "llvm_version": subprocess.run(
-            ["llvm-config-18", "--version"],
+            [str(compiler.llvm_path("llvm-config")), "--version"],
             capture_output=True,
             text=True,
             check=True,
         ).stdout.strip(),
         "clang_version": subprocess.run(
-            ["clang-18", "--version"],
+            [str(compiler.llvm_path("clang")), "--version"],
             capture_output=True,
             text=True,
             check=True,
@@ -177,9 +294,17 @@ def run_experiments(
             "%Y-%m-%dT%H:%M:%SZ", time.gmtime(started_utc)
         ),
         "wall_seconds": time.perf_counter() - started,
-        "raw_results": [str(baseline_path), str(agent_path)]
-        + sorted(str(path) for path in Path("experiments/results").glob("*candidates*.jsonl"))
-        + [str(Path("experiments/results/random_search_trials.jsonl"))],
+        "raw_results": [
+            str(baseline_path),
+            str(agent_path),
+            str(training_manifest),
+            str(selection_path),
+        ]
+        + sorted(
+            str(path)
+            for path in result_root.glob("*candidates*.jsonl")
+        )
+        + [str(result_root / "random_search_trials.jsonl")],
         "training_summaries": training_summaries,
     }
     manifest_path.parent.mkdir(parents=True, exist_ok=True)

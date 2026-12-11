@@ -3,37 +3,164 @@ defaults:
   timed_runs: 3
   timeout_seconds: 10
 
+expected_split_counts:
+  train: 10
+  validation: 4
+  test: 6
+  external: 2
+
 programs:
   - id: matrix-multiply
     source: benchmarks/programs/matrix_multiply.c
-    family: polybench-like-numerical
+    family: dense-linear-algebra
     split: train
+    workload_description: Triple-nested multiply of two deterministic dense matrices.
+    input_scale: "160x160 matrices"
+    arithmetic_domain: double-precision floating point
   - id: jacobi-stencil
     source: benchmarks/programs/jacobi_stencil.c
-    family: polybench-like-numerical
+    family: stencil
     split: train
+    workload_description: Repeated two-dimensional Jacobi relaxation over a grid.
+    input_scale: "160x160 grid, 48 sweeps"
+    arithmetic_domain: double-precision floating point
   - id: vector-reduction
     source: benchmarks/programs/vector_reduction.c
+    family: reduction
+    split: train
+    workload_description: Sequential generation and weighted reduction of a large vector.
+    input_scale: "4000000 elements"
+    arithmetic_domain: 32-bit unsigned integer
+  - id: dense-linear-solve
+    source: benchmarks/programs/dense_linear_solve.c
+    family: dense-linear-algebra
+    split: train
+    workload_description: Gaussian elimination and back substitution for a dense system.
+    input_scale: "240x240 matrix"
+    arithmetic_domain: double-precision floating point
+  - id: convolution-2d
+    source: benchmarks/programs/convolution_2d.c
+    family: stencil
+    split: train
+    workload_description: Four passes of a fixed three-by-three image convolution kernel.
+    input_scale: "80x80 image, 800 passes"
+    arithmetic_domain: double-precision floating point
+  - id: radix-sort
+    source: benchmarks/programs/radix_sort.c
+    family: integer-sorting
+    split: train
+    workload_description: Four-pass LSD radix sort of a pseudo-random 32-bit sequence.
+    input_scale: "65536 values"
+    arithmetic_domain: 32-bit unsigned integer and indexing
+  - id: byte-histogram
+    source: benchmarks/programs/byte_histogram.c
+    family: streaming-analysis
+    split: train
+    workload_description: Build a frequency histogram from a deterministic byte stream.
+    input_scale: "16777216 bytes"
+    arithmetic_domain: bitwise and 64-bit unsigned integer
+  - id: finite-field-hash
+    source: benchmarks/programs/finite_field_hash.c
+    family: streaming-analysis
+    split: train
+    workload_description: Rolling polynomial hash with modular reduction for a byte stream.
+    input_scale: "1572864 bytes"
+    arithmetic_domain: 64-bit unsigned modular arithmetic
+  - id: gcd-workload
+    source: benchmarks/programs/gcd_workload.c
+    family: integer-control
+    split: train
+    workload_description: Euclidean greatest-common-divisor calls over generated integer pairs.
+    input_scale: "160000 pairs"
+    arithmetic_domain: 32-bit unsigned integer and remainder
+  - id: polynomial-eval
+    source: benchmarks/programs/polynomial_eval.c
     family: numerical
     split: train
+    workload_description: Horner evaluation of a fixed polynomial at regularly spaced points.
+    input_scale: "64 coefficients, 262144 points"
+    arithmetic_domain: double-precision floating point
   - id: insertion-sort
     source: benchmarks/programs/insertion_sort.c
-    family: consumer
+    family: quadratic-sorting
     split: validation
+    workload_description: Insertion sort of a deterministic pseudo-random integer sequence.
+    input_scale: "8192 values"
+    arithmetic_domain: signed 32-bit integer comparison
+  - id: binary-search
+    source: benchmarks/programs/binary_search.c
+    family: search
+    split: validation
+    workload_description: Lower-bound binary searches over a sorted integer table.
+    input_scale: "131072 values, 262144 queries"
+    arithmetic_domain: 32-bit unsigned integer and indexing
+  - id: merge-sort
+    source: benchmarks/programs/merge_sort.c
+    family: divide-and-conquer-sorting
+    split: validation
+    workload_description: Recursive merge sort of a deterministic pseudo-random sequence.
+    input_scale: "65536 values"
+    arithmetic_domain: 32-bit unsigned integer and recursion
+  - id: run-length-encode
+    source: benchmarks/programs/run_length_encode.c
+    family: compression
+    split: validation
+    workload_description: Run-length scan and checksum of a structured byte sequence.
+    input_scale: "33554432 bytes"
+    arithmetic_domain: byte comparison and 64-bit unsigned integer
   - id: fibonacci-dp
     source: benchmarks/programs/fibonacci_dp.c
     family: dynamic-programming
     split: test
+    workload_description: Bottom-up Fibonacci recurrence with a table checksum.
+    input_scale: "1048576 terms"
+    arithmetic_domain: 64-bit unsigned integer
   - id: prime-count
     source: benchmarks/programs/prime_count.c
     family: integer-control
     split: test
+    workload_description: Trial-division primality testing over a fixed integer interval.
+    input_scale: "integers below 2000000"
+    arithmetic_domain: signed 32-bit integer
+  - id: knapsack-dp
+    source: benchmarks/programs/knapsack_dp.c
+    family: dynamic-programming
+    split: test
+    workload_description: Capacity-compressed 0/1 knapsack dynamic program.
+    input_scale: "65536 items, capacity 1024"
+    arithmetic_domain: 64-bit unsigned integer
+  - id: nbody-simulation
+    source: benchmarks/programs/nbody_simulation.c
+    family: particle-simulation
+    split: test
+    workload_description: Pairwise soft-gravity N-body updates with synchronized integration.
+    input_scale: "64 bodies, 240 steps"
+    arithmetic_domain: double-precision floating point
+    libraries:
+      - -lm
+  - id: dijkstra-shortest-path
+    source: benchmarks/programs/dijkstra_shortest_path.c
+    family: graph
+    split: test
+    workload_description: Dijkstra shortest paths on a deterministic sparse dense-matrix graph.
+    input_scale: "360 vertices"
+    arithmetic_domain: 32-bit unsigned integer and graph indexing
+  - id: crc64-stream
+    source: benchmarks/programs/crc64_stream.c
+    family: integrity-check
+    split: test
+    workload_description: Table-driven CRC-64 over a pseudo-random byte stream.
+    input_scale: "1310720 bytes"
+    arithmetic_domain: bitwise and 64-bit unsigned integer
   - id: polybench-jacobi-2d
     sources:
       - benchmarks/vendor/polybench/stencils/jacobi-2d/jacobi-2d.c
       - benchmarks/vendor/polybench/utilities/polybench.c
     family: polybench
     split: external
+    workload_description: Upstream PolyBench/C two-dimensional Jacobi stencil.
+    input_scale: "PolyBench SMALL_DATASET"
+    arithmetic_domain: double-precision floating point
     include_dirs:
       - benchmarks/vendor/polybench/utilities
     defines:
@@ -44,5 +171,8 @@ programs:
     source: benchmarks/vendor/mibench/automotive/qsort/qsort_small.c
     family: mibench
     split: external
+    workload_description: Upstream MiBench automotive quicksort small workload.
+    input_scale: "small input corpus"
+    arithmetic_domain: string comparison and integer sorting
     arguments:
       - benchmarks/vendor/mibench/automotive/qsort/input_small.dat
