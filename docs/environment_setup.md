@@ -40,10 +40,17 @@ Python standard library, while the system-provided PyYAML 6.0.1 reads config.
 
 ## Build the LLVM plugin
 
+After creating the environment from `environment.yml`, activate it and build
+against its LLVM 18.1.3 development package. The system compiler is used for
+compatibility with the conda LLVM headers:
+
 ```bash
+conda activate adaptive-llvm-rl
 cmake -S . -B build -G Ninja \
   -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-  -DLLVM_DIR=/usr/lib/llvm-18/lib/cmake/llvm
+  -DCMAKE_C_COMPILER=/usr/bin/cc \
+  -DCMAKE_CXX_COMPILER=/usr/bin/c++ \
+  -DLLVM_DIR="$CONDA_PREFIX/lib/cmake/llvm"
 cmake --build build --parallel 2
 ```
 

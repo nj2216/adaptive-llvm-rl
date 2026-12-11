@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
@@ -36,7 +37,7 @@ class CompilerConfig:
         return tuple(actions)
 
     def llvm_path(self, name: str) -> Path:
-        bin_dir = Path(str(self.llvm["bin_dir"]))
+        bin_dir = Path(os.path.expandvars(str(self.llvm["bin_dir"])))
         candidate = bin_dir / name
         if candidate.is_file():
             return candidate

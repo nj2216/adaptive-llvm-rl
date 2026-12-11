@@ -45,11 +45,14 @@ initial 18.1.8 target. The compiler version is enforced by CMake.
 ## Build and verify
 
 ```bash
+conda activate adaptive-llvm-rl
 cmake -S . -B build -G Ninja \
   -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-  -DLLVM_DIR=/usr/lib/llvm-18/lib/cmake/llvm
+  -DCMAKE_C_COMPILER=/usr/bin/cc \
+  -DCMAKE_CXX_COMPILER=/usr/bin/c++ \
+  -DLLVM_DIR="$CONDA_PREFIX/lib/cmake/llvm"
 cmake --build build --parallel 2
-python3 -m unittest discover -v
+python -m unittest discover -v
 ```
 
 The RL implementation deliberately uses explicit, small pure-Python networks
