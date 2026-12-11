@@ -2,37 +2,37 @@
 <style>
 text{font:13px sans-serif;fill:#17202a}.title{font-size:20px;font-weight:bold}.axis{stroke:#566573;stroke-width:1}.grid{stroke:#d5d8dc;stroke-width:1}.label{font-size:12px}.value{font-weight:bold}
 </style>
-<rect width="100%" height="100%" fill="white"/><text class="title" x="50" y="35">Median candidate compilation time</text>
+<rect width="100%" height="100%" fill="white"/><text class="title" x="50" y="35">Median candidate-generation compilation/search time</text>
 <text class="label" x="240" y="87" text-anchor="end">double_dqn</text>
-<rect x="250.00" y="73" width="358.63" height="20" fill="#8e44ad"/>
-<text class="value" x="613.63" y="88">0.0498</text>
+<rect x="250.00" y="73" width="294.76" height="20" fill="#8e44ad"/>
+<text class="value" x="549.76" y="88">0.0841</text>
 <text class="label" x="240" y="121" text-anchor="end">dqn</text>
-<rect x="250.00" y="107" width="369.02" height="20" fill="#8e44ad"/>
-<text class="value" x="624.02" y="122">0.0512</text>
+<rect x="250.00" y="107" width="529.68" height="20" fill="#8e44ad"/>
+<text class="value" x="784.68" y="122">0.1512</text>
 <text class="label" x="240" y="155" text-anchor="end">fixed-budget-random-search</text>
-<rect x="250.00" y="141" width="362.85" height="20" fill="#8e44ad"/>
-<text class="value" x="617.85" y="156">0.0503</text>
+<rect x="250.00" y="141" width="603.77" height="20" fill="#8e44ad"/>
+<text class="value" x="858.77" y="156">0.1723</text>
 <text class="label" x="240" y="189" text-anchor="end">heuristic-fixed-order</text>
-<rect x="250.00" y="175" width="361.06" height="20" fill="#8e44ad"/>
-<text class="value" x="616.06" y="190">0.0501</text>
+<rect x="250.00" y="175" width="610.00" height="20" fill="#8e44ad"/>
+<text class="value" x="865.00" y="190">0.1741</text>
 <text class="label" x="240" y="223" text-anchor="end">llvm-O0</text>
-<rect x="250.00" y="209" width="476.04" height="20" fill="#8e44ad"/>
-<text class="value" x="731.04" y="224">0.0660</text>
+<rect x="250.00" y="209" width="177.55" height="20" fill="#8e44ad"/>
+<text class="value" x="432.55" y="224">0.0507</text>
 <text class="label" x="240" y="257" text-anchor="end">llvm-O2</text>
-<rect x="250.00" y="243" width="534.50" height="20" fill="#8e44ad"/>
-<text class="value" x="789.50" y="258">0.0742</text>
+<rect x="250.00" y="243" width="224.71" height="20" fill="#8e44ad"/>
+<text class="value" x="479.71" y="258">0.0641</text>
 <text class="label" x="240" y="291" text-anchor="end">llvm-O3</text>
-<rect x="250.00" y="277" width="610.00" height="20" fill="#8e44ad"/>
-<text class="value" x="865.00" y="292">0.0846</text>
+<rect x="250.00" y="277" width="213.28" height="20" fill="#8e44ad"/>
+<text class="value" x="468.28" y="292">0.0609</text>
 <text class="label" x="240" y="325" text-anchor="end">llvm-Oz</text>
-<rect x="250.00" y="311" width="561.80" height="20" fill="#8e44ad"/>
-<text class="value" x="816.80" y="326">0.0779</text>
+<rect x="250.00" y="311" width="206.34" height="20" fill="#8e44ad"/>
+<text class="value" x="461.34" y="326">0.0589</text>
 <text class="label" x="240" y="359" text-anchor="end">ppo</text>
-<rect x="250.00" y="345" width="361.75" height="20" fill="#8e44ad"/>
-<text class="value" x="616.75" y="360">0.0502</text>
+<rect x="250.00" y="345" width="272.97" height="20" fill="#8e44ad"/>
+<text class="value" x="527.97" y="360">0.0779</text>
 <text class="label" x="240" y="393" text-anchor="end">random-pass-selection</text>
-<rect x="250.00" y="379" width="360.75" height="20" fill="#8e44ad"/>
-<text class="value" x="615.75" y="394">0.0500</text>
+<rect x="250.00" y="379" width="281.52" height="20" fill="#8e44ad"/>
+<text class="value" x="536.52" y="394">0.0803</text>
 <line class="axis" x1="250" y1="414" x2="870" y2="414"/>
-<text x="250" y="447">Compilation seconds</text>
+<text x="250" y="447">Generation compilation seconds</text>
 </svg>

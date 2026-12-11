@@ -27,7 +27,9 @@ def write_csv(path: str | Path, rows: Sequence[dict[str, Any]]) -> Path:
         raise ValueError(f"Cannot write empty CSV: {output}")
     fieldnames = sorted({key for row in rows for key in row})
     with output.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fieldnames)
+        writer = csv.DictWriter(
+            stream, fieldnames=fieldnames, lineterminator="\n"
+        )
         writer.writeheader()
         writer.writerows(rows)
     return output

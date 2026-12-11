@@ -132,7 +132,8 @@ tests and Holm correction.
 Primary result: learned methods improved over the unoptimized reference but
 did not improve on LLVM `-O2`; no paired RL comparison was significant.
 Fixed-budget random search had a stronger measured speedup at roughly 48
-candidate evaluations.
+candidate evaluations. All 200 search trials and 1,889 baseline/agent pass
+attempts are retained as raw records, including rejected failures.
 
 ## 8. Ablation and generalization
 
