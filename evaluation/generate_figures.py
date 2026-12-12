@@ -143,19 +143,95 @@ def training_chart(rows: Sequence[dict[str, str]], output_path: str | Path) -> P
     return output
 
 
-def generate(report_directory: str = "reports") -> list[Path]:
+def _method_label(row: dict[str, str]) -> str:
+    budget = float(row.get("search_budget_seconds", 0.0))
+    return (
+        f'{row["method"]} @ {budget:g}s'
+        if budget > 0.0
+        else row["method"]
+    )
+
+
+def budget_chart(
+    rows: Sequence[dict[str, str]], output_path: str | Path
+) -> Path:
+    grouped: dict[str, list[tuple[float, float]]] = defaultdict(list)
+    for row in rows:
+        budget = float(row.get("search_budget_seconds", 0.0))
+        if budget > 0.0:
+            grouped[row["method"]].append(
+                (budget, float(row["speedup_geomean"]))
+            )
+    width, height, left, top = 900, 560, 90, 70
+    chart_width, chart_height = 760, 410
+    points = [point for values in grouped.values() for point in values]
+    if not points:
+        return bar_chart(
+            output_path,
+            "Search budget versus performance (no budget rows)",
+            [("unavailable", 0.0)],
+            label="Geometric-mean speedup",
+        )
+    x_values = sorted({budget for budget, _ in points})
+    low = min(value for _, value in points)
+    high = max(value for _, value in points)
+    y_span = max(high - low, 1e-6)
+    colors = [
+        "#2980b9",
+        "#8e44ad",
+        "#d35400",
+        "#27ae60",
+        "#c0392b",
+        "#16a085",
+        "#7f8c8d",
+    ]
+    lines = svg_header(width, height, "Search budget versus runtime performance")
+    for index, budget in enumerate(x_values):
+        x = left + index / max(len(x_values) - 1, 1) * chart_width
+        lines.append(
+            f'<line class="grid" x1="{x}" y1="{top}" x2="{x}" y2="{top + chart_height}"/>'
+        )
+        lines.append(
+            f'<text x="{x}" y="{top + chart_height + 22}" text-anchor="middle">{budget:g}s</text>'
+        )
+    for method_index, (method, values) in enumerate(sorted(grouped.items())):
+        color = colors[method_index % len(colors)]
+        coordinates = []
+        for budget, speedup in sorted(values):
+            x = left + x_values.index(budget) / max(len(x_values) - 1, 1) * chart_width
+            y = top + chart_height - (speedup - low) / y_span * chart_height
+            coordinates.append((x, y))
+            lines.append(
+                f'<circle cx="{x:.2f}" cy="{y:.2f}" r="5" fill="{color}"/>'
+            )
+        lines.append(
+            f'<polyline fill="none" stroke="{color}" stroke-width="3" '
+            f'points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in coordinates)}"/>'
+        )
+        lines.append(
+            f'<text x="{left + 10}" y="{top + 20 + 18 * method_index}" '
+            f'fill="{color}">{html.escape(method)}</text>'
+        )
+    lines.append("</svg>")
+    output = Path(output_path)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return output
+
+
+def generate(report_directory: str = "reports/revised") -> list[Path]:
     root = Path(report_directory)
     figures = root / "figures"
     summary = read_csv(root / "summary.csv")
     performance = sorted(
-        (row["method"], float(row["speedup_geomean"])) for row in summary
+        (_method_label(row), float(row["speedup_geomean"])) for row in summary
     )
     size = sorted(
-        (row["method"], float(row["size_reduction_mean"])) for row in summary
+        (_method_label(row), float(row["size_reduction_mean"])) for row in summary
     )
     compilation = sorted(
         (
-            row["method"],
+            _method_label(row),
             float(row["generation_compilation_seconds_median"]),
         )
         for row in summary
@@ -169,6 +245,22 @@ def generate(report_directory: str = "reports") -> list[Path]:
             if row["method"] == method
         ]
         ablation.append((method.replace("ablation:", ""), sum(math.log(max(value, 1e-9)) for value in values) / len(values)))
+    per_program_rows = read_csv(root / "per_program.csv")
+    per_program = sorted(
+        (
+            f'{row["program_id"]}: {_method_label(row)}',
+            float(row["speedup_geomean"]),
+        )
+        for row in per_program_rows
+    )
+    family_rows = read_csv(root / "family.csv")
+    generalization = sorted(
+        (
+            f'{row["family"]}: {_method_label(row)}',
+            float(row["speedup_geomean"]),
+        )
+        for row in family_rows
+    )
     outputs = [
         bar_chart(
             figures / "performance.svg",
@@ -193,6 +285,7 @@ def generate(report_directory: str = "reports") -> list[Path]:
             label="Generation compilation seconds",
             color="#8e44ad",
         ),
+        budget_chart(summary, figures / "budget_performance.svg"),
         pareto_chart(read_csv(root / "pareto.csv"), figures / "pareto.svg"),
         training_chart(
             read_csv(root / "training_curves.csv"),
@@ -206,13 +299,27 @@ def generate(report_directory: str = "reports") -> list[Path]:
             color="#d35400",
             minimum=min(0.0, min(value for _, value in ablation)),
         ),
+        bar_chart(
+            figures / "generalization.svg",
+            "Workload-family generalization",
+            generalization,
+            label="Geometric-mean speedup",
+            color="#16a085",
+        ),
+        bar_chart(
+            figures / "per_program.svg",
+            "Per-program runtime speedup",
+            per_program,
+            label="Geometric-mean speedup",
+            color="#7f8c8d",
+        ),
     ]
     return outputs
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--reports", default="reports")
+    parser.add_argument("--reports", default="reports/revised")
     arguments = parser.parse_args()
     for path in generate(arguments.reports):
         print(path)

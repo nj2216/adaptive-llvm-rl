@@ -1,6 +1,10 @@
 #include <stdio.h>
 
-#define N 80
+#ifndef WORKLOAD_SCALE
+#define WORKLOAD_SCALE 1
+#endif
+#define N (160 * WORKLOAD_SCALE)
+#define STEPS (48 * WORKLOAD_SCALE)
 
 int main(void) {
   static double a[N][N], b[N][N];
@@ -9,7 +13,7 @@ int main(void) {
       a[i][j] = (double)(i * N + j);
     }
   }
-  for (int t = 0; t < 12; ++t) {
+  for (int t = 0; t < STEPS; ++t) {
     for (int i = 1; i < N - 1; ++i) {
       for (int j = 1; j < N - 1; ++j) {
         b[i][j] =

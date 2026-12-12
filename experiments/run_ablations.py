@@ -45,7 +45,7 @@ def _fit_variant_normalizer(
         programs=[
             program.program_id for program in catalog.for_split("train")
         ],
-        artifact_root="experiments/artifacts/ablations/normalization",
+        artifact_root="experiments/revised/artifacts/ablations/normalization",
         action_subset=action_subset,
     )
     rows: list[list[float]] = []
@@ -77,14 +77,17 @@ def _evaluate_variant(
 ) -> None:
     configuration = load_agent_configuration("configs/agents.yaml", "ppo")
     configuration.pop("training_episodes", None)
-    splits = {"validation", "test"}
+    splits = {"validation"}
     programs = [program for program in catalog.programs if program.split in splits]
     environment = LLVMOptimizationEnv(
         compiler,
         catalog,
         settings,
         programs=[program.program_id for program in programs],
-        artifact_root=f"experiments/artifacts/ablations/evaluate/{value['name']}",
+        artifact_root=(
+            "experiments/revised/artifacts/ablations/evaluate/"
+            f"{value['name']}"
+        ),
         normalizer=normalizer,
         seed=seed,
         action_subset=action_subset,
@@ -118,6 +121,7 @@ def _evaluate_variant(
                 "weights": value.get("weights"),
                 "actions": action_subset,
                 "checkpoint": str(checkpoint),
+                "selection_split": "validation",
             },
         )
         ArtifactManager.append_jsonl(output, record)
@@ -125,14 +129,19 @@ def _evaluate_variant(
 
 def run_ablations(
     config_path: str = "configs/ablations.yaml",
-    output_path: str = "experiments/results/ablations.jsonl",
+    output_path: str = "experiments/revised/results/ablations.jsonl",
 ) -> Path:
     with Path(config_path).open("r", encoding="utf-8") as stream:
         configuration = yaml.safe_load(stream)
     compiler = CompilerConfig.load("configs/compiler.yaml")
     catalog = BenchmarkCatalog("configs/benchmarks.yaml")
     base_settings = EnvironmentSettings.load("configs/environment.yaml")
-    seed = int(configuration["ablation_seed"])
+    seeds = tuple(
+        int(value)
+        for value in configuration.get(
+            "ablation_seeds", [configuration.get("ablation_seed", 97)]
+        )
+    )
     episodes = int(configuration["training_episodes_per_variant"])
     output = Path(output_path)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -147,56 +156,69 @@ def run_ablations(
         )
         settings = _variant_settings(base_settings, value)
         normalizer_path = (
-            Path("experiments/normalizers") / f"ablation-{variant}.json"
+            Path("experiments/revised/normalizers")
+            / f"ablation-{variant}.json"
         )
         normalizer = _fit_variant_normalizer(
             compiler, catalog, settings, action_subset, normalizer_path
         )
-        checkpoint = Path(f"experiments/checkpoints/ablation-{variant}.json")
-        log = f"experiments/logs/ablation-{variant}.jsonl"
-        Path(log).unlink(missing_ok=True)
-        Path(
-            f"experiments/transitions/ablation-{variant}.jsonl"
-        ).unlink(missing_ok=True)
-        train_agent(
-            "ppo",
-            seed,
-            training_episodes=episodes,
-            normalizer_path=str(normalizer_path),
-            checkpoint_path=str(checkpoint),
-            log_path=log,
-            artifact_root=f"experiments/artifacts/ablations/train/{variant}",
-            transition_log_path=(
-                f"experiments/transitions/ablation-{variant}.jsonl"
-            ),
-            settings_overrides={
-                **dict(value.get("settings", {})),
-                **(
-                    {"weights": settings.weights}
-                    if "weights" in value
-                    else {}
+        for seed in seeds:
+            checkpoint = Path(
+                "experiments/revised/checkpoints/"
+                f"ablation-{variant}-seed-{seed}.json"
+            )
+            log = (
+                "experiments/revised/logs/"
+                f"ablation-{variant}-seed-{seed}.jsonl"
+            )
+            transition_log = (
+                "experiments/revised/transitions/"
+                f"ablation-{variant}-seed-{seed}.jsonl"
+            )
+            Path(log).unlink(missing_ok=True)
+            Path(transition_log).unlink(missing_ok=True)
+            train_agent(
+                "ppo",
+                seed,
+                training_episodes=episodes,
+                normalizer_path=str(normalizer_path),
+                checkpoint_path=str(checkpoint),
+                log_path=log,
+                artifact_root=(
+                    "experiments/revised/artifacts/ablations/train/"
+                    f"{variant}/seed-{seed}"
                 ),
-            },
-            action_subset=action_subset,
-        )
-        _evaluate_variant(
-            value=value,
-            seed=seed,
-            checkpoint=checkpoint,
-            compiler=compiler,
-            catalog=catalog,
-            settings=settings,
-            normalizer=normalizer,
-            action_subset=action_subset,
-            output=output,
-        )
+                transition_log_path=transition_log,
+                settings_overrides={
+                    **dict(value.get("settings", {})),
+                    **(
+                        {"weights": settings.weights}
+                        if "weights" in value
+                        else {}
+                    ),
+                },
+                action_subset=action_subset,
+            )
+            _evaluate_variant(
+                value=value,
+                seed=seed,
+                checkpoint=checkpoint,
+                compiler=compiler,
+                catalog=catalog,
+                settings=settings,
+                normalizer=normalizer,
+                action_subset=action_subset,
+                output=output,
+            )
     return output
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="configs/ablations.yaml")
-    parser.add_argument("--output", default="experiments/results/ablations.jsonl")
+    parser.add_argument(
+        "--output", default="experiments/revised/results/ablations.jsonl"
+    )
     arguments = parser.parse_args()
     print(run_ablations(arguments.config, arguments.output))
 

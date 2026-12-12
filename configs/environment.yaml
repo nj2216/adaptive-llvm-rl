@@ -1,6 +1,7 @@
 environment:
   max_actions: 6
   compilation_budget_seconds: 1.5
+  terminal_bonus: 0.05
   invalid_action_penalty: -2.0
   timeout_penalty: -2.0
   incorrect_candidate_penalty: -3.0
@@ -9,9 +10,9 @@ environment:
   feature_schema_version: 1
 
 reward:
-  runtime_weight: 0.5
-  size_weight: 0.3
-  compilation_weight: 0.2
+  runtime_weight: 1.0
+  size_weight: 0.0
+  compilation_weight: 0.0
 
 measurement:
   warmup_runs: 1

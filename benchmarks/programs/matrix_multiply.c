@@ -1,7 +1,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#define N 96
+#ifndef WORKLOAD_SCALE
+#define WORKLOAD_SCALE 1
+#endif
+#define N (160 * WORKLOAD_SCALE)
 
 int main(void) {
   static double a[N][N], b[N][N], c[N][N];
