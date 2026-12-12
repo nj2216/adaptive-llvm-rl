@@ -69,6 +69,24 @@ python -m unittest discover -v
 The agents use small explicit pure-Python networks. No GPU or deep-learning
 wheel is required.
 
+Helper scripts for every remaining phase:
+
+```bash
+scripts/setup_environment.sh
+scripts/run_smoke.sh
+scripts/run_full_experiment.sh
+scripts/generate_reports.sh
+scripts/package_artifacts.sh
+```
+
+`setup_environment.sh` creates/reuses the Conda environment, builds the LLVM
+plugin, fetches pinned suites, and runs the full test suite. `run_smoke.sh`
+checks the complete pipeline with one seed, two episodes, and two random
+trials. `run_full_experiment.sh` executes characterization, training,
+validation selection, held-out evaluation, ablations, statistics, and figures.
+`generate_reports.sh` regenerates reports from existing JSONL artifacts, and
+`package_artifacts.sh` creates a checksummed result archive.
+
 ## Benchmark inputs
 
 ```bash
@@ -87,7 +105,8 @@ workload metadata.
 python3 -m environment.benchmark_characterization \
   --timed-runs 12 --runs-per-sample 16 \
   --affinity-cpu 0 \
-  --stability-cv-threshold 0.05 --workload-scale 1
+  --stability-cv-threshold 0.05 --workload-scale 1 \
+  --output reports/revised/benchmark_characterization.csv
 ```
 
 This compiles each selected workload at `-O0`, runs one warmup and 12 timed
@@ -132,7 +151,7 @@ python -m evaluation.generate_figures
 
 | Output | Meaning |
 | --- | --- |
-| `reports/benchmark_characterization.csv` | O0 runtime stability and checksums |
+| `reports/revised/benchmark_characterization.csv` | O0 runtime stability and checksums |
 | `reports/revised/per_program.csv` | per-program speedup, variability, savings, failures |
 | `reports/revised/summary.csv` | method/budget geometric means and bootstrap intervals |
 | `reports/revised/family.csv` | workload-family aggregation |

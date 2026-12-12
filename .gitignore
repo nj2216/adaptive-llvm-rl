@@ -8,6 +8,8 @@ benchmarks/vendor/
 experiments/artifacts/
 experiments/revised/
 reports/revised/
+reproducibility-*.tar.gz
+reproducibility-*.tar.gz.sha256
 experiments/checkpoints/*.pt
 *.bc
 *.ll
