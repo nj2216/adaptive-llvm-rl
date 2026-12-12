@@ -5,6 +5,28 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+log_info() {
+  printf '[%s] INFO  %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"
+}
+
+log_ok() {
+  printf '[%s] OK    %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"
+}
+
+log_error() {
+  printf '[%s] ERROR %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >&2
+}
+
+run_stage() {
+  local name="$1"
+  shift
+  log_info "Starting stage: $name"
+  "$@"
+  log_ok "Completed stage: $name"
+}
+
+trap 'log_error "Script stopped at line $LINENO (exit $?)"' ERR
+
 require_command() {
   if ! command -v "$1" >/dev/null 2>&1; then
     echo "Required command not found: $1" >&2

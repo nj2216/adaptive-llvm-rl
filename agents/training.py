@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 import yaml
+from tqdm import tqdm
 
 from environment.artifact_manager import ArtifactManager
 from environment.benchmark_catalog import BenchmarkCatalog
@@ -132,7 +133,13 @@ def train_agent(
     }
     started = time.perf_counter()
     started_cpu = resource.getrusage(resource.RUSAGE_SELF)
-    for episode in range(episodes):
+    episode_bar = tqdm(
+        range(episodes),
+        desc=f"train {algorithm} seed={seed}",
+        unit="episode",
+        leave=True,
+    )
+    for episode in episode_bar:
         program_id = program_order[episode]
         state, _ = environment.reset(seed=seed * 1000 + episode, options={"program_id": program_id})
         total_reward = 0.0
@@ -183,6 +190,11 @@ def train_agent(
                 }
             )
         summary["episode_rewards"].append(total_reward)
+        episode_bar.set_postfix(
+            program=program_id,
+            reward=f"{total_reward:.4f}",
+            steps=steps,
+        )
         exploration_metrics = {}
         if hasattr(agent, "epsilon"):
             exploration_metrics["epsilon"] = float(agent.epsilon)

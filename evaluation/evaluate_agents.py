@@ -4,6 +4,8 @@ import argparse
 import hashlib
 import time
 from pathlib import Path
+
+from tqdm import tqdm
 from typing import Any, Sequence
 
 from agents.dqn import DoubleDQNAgent, DQNAgent
@@ -88,109 +90,129 @@ def evaluate_agents(
     checkpoint_episode_values = tuple(checkpoint_episodes or (100,))
     for algorithm in algorithms:
         for checkpoint_episode in checkpoint_episode_values:
-          for budget in budgets:
-            settings = base_settings.with_overrides(
-                {
-                    "compilation_budget_seconds": float(budget),
-                    "max_actions": 256,
-                }
-            )
-            for seed in seeds:
-                candidate_log = Path(
-                    Path(output_path).parent
-                    / (
-                        f"agent_candidates-{algorithm}-seed-{seed}-"
-                        f"checkpoint-{checkpoint_episode}-budget-{budget:g}.jsonl"
-                    )
+            for budget in budgets:
+                settings = base_settings.with_overrides(
+                    {
+                        "compilation_budget_seconds": float(budget),
+                        "max_actions": 256,
+                    }
                 )
-                candidate_log.unlink(missing_ok=True)
-                environment = LLVMOptimizationEnv(
-                    compiler,
-                    catalog,
-                    settings,
-                    programs=[program.program_id for program in programs],
-                    artifact_root=(
-                        f"experiments/revised/artifacts/evaluation/{algorithm}/"
-                        f"seed-{seed}/budget-{budget:g}"
+                seed_bar = tqdm(
+                    seeds,
+                    desc=(
+                        f"eval {algorithm} ckpt={checkpoint_episode} "
+                        f"budget={budget:g}s"
                     ),
-                    normalizer=normalizer,
-                    seed=seed,
-                    log_path=candidate_log,
+                    unit="seed",
                 )
-                checkpoint_root = Path(checkpoint_directory)
-                if algorithm in {"ppo", "dqn", "double_dqn"}:
-                    checkpoint = (
-                        checkpoint_root
-                        / f"{algorithm}-seed-{seed}-episode-{checkpoint_episode}.json"
-                        if checkpoint_episode < 100
-                        else checkpoint_root / f"{algorithm}-seed-{seed}.json"
-                    )
-                else:
-                    checkpoint = checkpoint_root / f"{algorithm}-seed-{seed}.json"
-                if not checkpoint.is_file():
-                    raise FileNotFoundError(
-                        f"Missing {algorithm} checkpoint for seed {seed}: "
-                        f"{checkpoint}"
-                    )
-                agent = load_agent(
-                    algorithm,
-                    checkpoint,
-                    environment.observation_dim,
-                    environment.action_space.n,
-                    seed,
-                    agents_path,
-                )
-                for program in programs:
-                    observation, _ = environment.reset(
-                        seed=seed, options={"program_id": program.program_id}
-                    )
-                    inference_seconds = 0.0
-                    evaluation_started = time.perf_counter()
-                    while True:
-                        decision_started = time.perf_counter()
-                        if algorithm == "ppo":
-                            action, _, _ = agent.act(
-                                observation, deterministic=True
-                            )
-                        elif algorithm in {"dqn", "double_dqn"}:
-                            action = agent.select_action(
-                                observation, explore=False
-                            )
-                        else:
-                            action = agent.select_action(
-                                observation,
-                                tuple(range(environment.action_space.n)),
-                            )
-                        inference_seconds += (
-                            time.perf_counter() - decision_started
+                for seed in seed_bar:
+                    candidate_log = Path(
+                        Path(output_path).parent
+                        / (
+                            f"agent_candidates-{algorithm}-seed-{seed}-"
+                            f"checkpoint-{checkpoint_episode}-budget-{budget:g}.jsonl"
                         )
-                        observation, _, terminated, truncated, _ = environment.step(
-                            action
-                        )
-                        if terminated or truncated:
-                            break
-                    record = result_record(
-                        method=algorithm,
+                    )
+                    candidate_log.unlink(missing_ok=True)
+                    environment = LLVMOptimizationEnv(
+                        compiler,
+                        catalog,
+                        settings,
+                        programs=[program.program_id for program in programs],
+                        artifact_root=(
+                            f"experiments/revised/artifacts/evaluation/{algorithm}/"
+                            f"seed-{seed}/budget-{budget:g}/checkpoint-{checkpoint_episode}"
+                        ),
+                        normalizer=normalizer,
                         seed=seed,
-                        metrics=None,
-                        program=program,
-                        environment=environment,
-                        reference=environment.reference_metrics,
-                        metadata={
-                            "checkpoint": str(checkpoint),
-                            "checkpoint_episode": checkpoint_episode,
-                            "checkpoint_sha256": hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
-                            "inference_seconds": inference_seconds,
-                            "search_budget_seconds": float(budget),
-                        },
+                        log_path=candidate_log,
                     )
-                    record["search_budget_seconds"] = float(budget)
-                    record["checkpoint_episode"] = checkpoint_episode
-                    record["checkpoint_sha256"] = hashlib.sha256(checkpoint.read_bytes()).hexdigest()
-                    record["evaluation_wall_seconds"] = (
-                        time.perf_counter() - evaluation_started
+                    checkpoint_root = Path(checkpoint_directory)
+                    if algorithm in {"ppo", "dqn", "double_dqn"}:
+                        checkpoint = (
+                            checkpoint_root
+                            / f"{algorithm}-seed-{seed}-episode-{checkpoint_episode}.json"
+                            if checkpoint_episode < 100
+                            else checkpoint_root / f"{algorithm}-seed-{seed}.json"
+                        )
+                    else:
+                        checkpoint = checkpoint_root / f"{algorithm}-seed-{seed}.json"
+                    if not checkpoint.is_file():
+                        raise FileNotFoundError(
+                            f"Missing {algorithm} checkpoint for seed {seed}: "
+                            f"{checkpoint}"
+                        )
+                    agent = load_agent(
+                        algorithm,
+                        checkpoint,
+                        environment.observation_dim,
+                        environment.action_space.n,
+                        seed,
+                        agents_path,
                     )
-                    ArtifactManager.append_jsonl(output, record)
+                    program_bar = tqdm(
+                        programs,
+                        desc=(
+                            f"{algorithm}/seed={seed}/"
+                            f"budget={budget:g}s"
+                        ),
+                        unit="program",
+                        leave=False,
+                    )
+                    for program in program_bar:
+                        observation, _ = environment.reset(
+                            seed=seed,
+                            options={"program_id": program.program_id},
+                        )
+                        inference_seconds = 0.0
+                        evaluation_started = time.perf_counter()
+                        while True:
+                            decision_started = time.perf_counter()
+                            if algorithm == "ppo":
+                                action, _, _ = agent.act(
+                                    observation, deterministic=True
+                                )
+                            elif algorithm in {"dqn", "double_dqn"}:
+                                action = agent.select_action(
+                                    observation, explore=False
+                                )
+                            else:
+                                action = agent.select_action(
+                                    observation,
+                                    tuple(range(environment.action_space.n)),
+                                )
+                            inference_seconds += (
+                                time.perf_counter() - decision_started
+                            )
+                            observation, _, terminated, truncated, _ = environment.step(
+                                action
+                            )
+                            if terminated or truncated:
+                                break
+                        checkpoint_sha256 = hashlib.sha256(checkpoint.read_bytes()).hexdigest()
+                        record = result_record(
+                            method=algorithm,
+                            seed=seed,
+                            metrics=None,
+                            program=program,
+                            environment=environment,
+                            reference=environment.reference_metrics,
+                            metadata={
+                                "checkpoint": str(checkpoint),
+                                "checkpoint_episode": checkpoint_episode,
+                                "checkpoint_sha256": checkpoint_sha256,
+                                "inference_seconds": inference_seconds,
+                                "search_budget_seconds": float(budget),
+                            },
+                        )
+                        record["search_budget_seconds"] = float(budget)
+                        record["checkpoint_episode"] = checkpoint_episode
+                        record["checkpoint_sha256"] = checkpoint_sha256
+                        record["evaluation_wall_seconds"] = (
+                            time.perf_counter() - evaluation_started
+                        )
+                        ArtifactManager.append_jsonl(output, record)
+                        program_bar.set_postfix(program=program.program_id)
     return output
 
 

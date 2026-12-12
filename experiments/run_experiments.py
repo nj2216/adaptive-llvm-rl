@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Sequence
 
 import yaml
+from tqdm import tqdm
 
 from agents.training import train_agent
 from environment.benchmark_catalog import BenchmarkCatalog
@@ -152,8 +153,13 @@ def run_experiments(
         artifact_root=str(revised_root / "artifacts" / "normalization"),
     )
     training_summaries = []
-    for algorithm in algorithms:
-        for seed in selected_seeds:
+    training_jobs = list(
+        (algorithm, seed)
+        for algorithm in algorithms
+        for seed in selected_seeds
+    )
+    for algorithm, seed in tqdm(training_jobs, desc="Training jobs", unit="job"):
+            tqdm.write(f"[training] Starting {algorithm} seed={seed}")
             if algorithm in reinforcement_learning_algorithms:
                 summary = train_agent(
                     algorithm,

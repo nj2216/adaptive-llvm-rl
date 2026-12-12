@@ -9,6 +9,8 @@ import subprocess
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
+
+from tqdm import tqdm
 from typing import TYPE_CHECKING, Sequence
 
 if TYPE_CHECKING:
@@ -303,11 +305,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             None if arguments.affinity_cpu < 0 else arguments.affinity_cpu
         ),
     )
-    rows = [
-        characterizer.characterize(spec)
-        for spec in catalog.programs
+    selected = [
+        spec for spec in catalog.programs
         if spec.split in requested_splits
     ]
+    rows = []
+    for spec in tqdm(selected, desc="Benchmark characterization", unit="program"):
+        row = characterizer.characterize(spec)
+        rows.append(row)
+        tqdm.write(
+            f"[characterization] {spec.program_id}: "
+            f"median={row.median_runtime_seconds:.6f}s stable={row.stable}"
+        )
     write_csv(rows, arguments.output)
     return 0
 

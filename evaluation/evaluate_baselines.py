@@ -9,6 +9,8 @@ import time
 from pathlib import Path
 from typing import Any, Sequence
 
+from tqdm import tqdm
+
 from environment.artifact_manager import ArtifactManager
 from environment.benchmark_catalog import BenchmarkCatalog
 from environment.config import CompilerConfig
@@ -251,14 +253,18 @@ def evaluate_baselines(
             ArtifactManager.append_jsonl(output, record)
 
     validation_catalog = list(catalog.for_split("validation"))
-    for budget in budgets:
+    budget_bar = tqdm(budgets, desc="Baseline search budgets", unit="budget")
+    for budget in budget_bar:
+        budget_bar.set_postfix(budget=f"{budget:g}s")
         budget_settings = settings.with_overrides(
             {
                 "compilation_budget_seconds": float(budget),
                 "max_actions": 256,
             }
         )
-        for seed in seeds:
+        seed_bar = tqdm(seeds, desc=f"Baseline budget={budget:g}s", unit="seed")
+        for seed in seed_bar:
+            seed_bar.set_postfix(seed=seed)
             validation_sequences: list[tuple[str, ...]] = []
             for program in programs:
                 rng = random.Random(seed)
@@ -335,7 +341,16 @@ def evaluate_baselines(
                 attempts = 0
                 wall_started = time.perf_counter()
                 completed_trials = 0
-                for trial in range(random_trials):
+                trial_bar = tqdm(
+                    range(random_trials),
+                    desc=(
+                        f"random seed={seed} "
+                        f"program={program.program_id}"
+                    ),
+                    unit="trial",
+                    leave=False,
+                )
+                for trial in trial_bar:
                     remaining = float(budget) - spent
                     if remaining <= 0.0:
                         break

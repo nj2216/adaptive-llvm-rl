@@ -6,9 +6,10 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 
 require_command python
 require_conda_environment
-require_clean_tree
+run_stage "Clean-worktree validation" require_clean_tree
 
-python -m experiments.run_experiments \
+log_info "Starting smoke run: 1 seed, 2 episodes, 2 random trials"
+run_stage "Smoke experiment" python -m experiments.run_experiments \
   --seeds 7 \
   --episodes 2 \
   --random-trials 2
