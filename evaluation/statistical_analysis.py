@@ -404,10 +404,155 @@ def training_curve_rows(
     return rows
 
 
+def checkpoint_scalability_rows(
+    learning_curve_path: str | Path,
+    final_splits: Sequence[str] = ("test",),
+) -> list[dict[str, Any]]:
+    selected = set(final_splits)
+    grouped: dict[tuple[str, int, int], list[float]] = defaultdict(list)
+    for row in read_jsonl(learning_curve_path):
+        if str(row.get("split")) not in selected:
+            continue
+        key = (
+            str(row["method"]),
+            int(row["checkpoint_episode"]),
+            int(row["seed"]),
+        )
+        grouped[key].append(float(row["speedup"]))
+    values = []
+    for (algorithm, checkpoint_episode, seed), speedups in sorted(grouped.items()):
+        values.append(
+            {
+                "algorithm": algorithm,
+                "checkpoint_episode": checkpoint_episode,
+                "seed": seed,
+                "population": "+".join(sorted(selected)),
+                "program_count": len(speedups),
+                "speedup_geomean": geometric_mean(speedups),
+            }
+        )
+    return values
+
+
+def training_efficiency_rows(
+    training_manifest_path: str | Path,
+    checkpoint_rows: Sequence[dict[str, Any]],
+    random_search_path: str | Path,
+) -> list[dict[str, Any]]:
+    manifest = json.loads(Path(training_manifest_path).read_text(encoding="utf-8"))
+    random_rows = [
+        row
+        for row in read_jsonl(random_search_path)
+        if str(row.get("method")) == "fixed-budget-random-search"
+        and float(row.get("search_budget_seconds", 0.0)) == 1.0
+        and str(row.get("split")) == "test"
+    ]
+    random_seed_gm = {}
+    grouped_random: dict[int, list[float]] = defaultdict(list)
+    for row in random_rows:
+        grouped_random[int(row["seed"])].append(float(row["speedup"]))
+    for seed, speedups in grouped_random.items():
+        random_seed_gm[seed] = geometric_mean(speedups)
+
+    training_by_algorithm_seed = {
+        (str(row["algorithm"]), int(row["seed"])): row
+        for row in manifest
+    }
+    values = []
+    for row in checkpoint_rows:
+        training = training_by_algorithm_seed.get(
+            (str(row["algorithm"]), int(row["seed"]))
+        )
+        if training is None:
+            continue
+        wall_hours = float(training.get("training_wall_seconds", 0.0)) / 3600.0
+        random_gm = random_seed_gm.get(int(row["seed"]), float("nan"))
+        improvement = float(row["speedup_geomean"])
+        efficiency = (
+            (improvement - random_gm) / wall_hours
+            if wall_hours > 0.0 and math.isfinite(random_gm)
+            else 0.0
+        )
+        values.append(
+            {
+                "algorithm": row["algorithm"],
+                "checkpoint_episode": row["checkpoint_episode"],
+                "seed": row["seed"],
+                "held_out_speedup_geomean": row["speedup_geomean"],
+                "random_search_speedup_geomean": random_gm,
+                "improvement_over_random_search": (
+                    improvement - random_gm
+                    if math.isfinite(random_gm)
+                    else float("nan")
+                ),
+                "training_wall_seconds": float(training.get("training_wall_seconds", 0.0)),
+                "training_cpu_seconds": float(training.get("training_cpu_seconds", 0.0)),
+                "training_peak_rss_bytes": int(training.get("training_peak_rss_bytes", 0)),
+                "training_efficiency_per_wall_hour": efficiency,
+            }
+        )
+    return values
+
+
+def paired_random_search_tests(
+    per_program: Sequence[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    lookup = {
+        (
+            str(row["method"]),
+            float(row["search_budget_seconds"]),
+            str(row["program_id"]),
+        ): row
+        for row in per_program
+    }
+    programs = sorted(
+        {
+            str(row["program_id"])
+            for row in per_program
+            if str(row["split"]) == "test"
+        }
+    )
+    algorithms = ("ppo", "dqn", "double_dqn")
+    raw_tests = []
+    for algorithm in algorithms:
+        differences = []
+        for program in programs:
+            candidate = lookup.get((algorithm, 1.0, program))
+            random = lookup.get(("fixed-budget-random-search", 1.0, program))
+            if candidate is not None and random is not None:
+                differences.append(
+                    math.log(float(candidate["speedup_geomean"]))
+                    - math.log(float(random["speedup_geomean"]))
+                )
+        statistic, p_value = wilcoxon_signed_rank_exact(differences)
+        mean_difference = statistics.mean(differences) if differences else 0.0
+        std = statistics.stdev(differences) if len(differences) > 1 else 0.0
+        raw_tests.append(
+            {
+                "method": algorithm,
+                "search_budget_seconds": 1.0,
+                "metric": "log_speedup_geomean",
+                "baseline": "fixed-budget-random-search",
+                "paired_programs": len(differences),
+                "mean_difference": mean_difference,
+                "effect_size_dz": mean_difference / std if std else 0.0,
+                "wilcoxon_statistic": statistic,
+                "p_value_exact": p_value,
+            }
+        )
+    ordered = sorted(raw_tests, key=lambda row: float(row["p_value_exact"]))
+    running = 0.0
+    for index, row in enumerate(ordered, start=1):
+        running = max(running, (len(ordered) - index + 1) * float(row["p_value_exact"]))
+        row["p_value_holm"] = min(1.0, running)
+    return ordered
+
+
 def analyze(
     baseline_path: str = "experiments/revised/results/baselines.jsonl",
     agent_path: str = "experiments/revised/results/agents.jsonl",
     ablation_path: str = "experiments/revised/results/ablations.jsonl",
+    learning_curve_path: str = "experiments/revised/results/checkpoint_learning_curves.jsonl",
     manifest_path: str = "experiments/revised/results/manifest.json",
     output_directory: str = "reports/revised",
     final_splits: Sequence[str] = ("test", "external"),
@@ -426,9 +571,25 @@ def analyze(
     summary = method_summary(per_program)
     families = family_summary(per_program)
     tests = paired_tests(per_program)
+    random_tests = paired_random_search_tests(per_program)
+    tests.extend(random_tests)
     ablations = per_program_summary(read_jsonl(ablation_path))
     curves = training_curve_rows(
         "experiments/revised/logs", manifest_path
+    )
+    checkpoint_rows = (
+        checkpoint_scalability_rows(learning_curve_path, ("test",))
+        if Path(learning_curve_path).is_file()
+        else []
+    )
+    efficiency_rows = (
+        training_efficiency_rows(
+            "experiments/revised/results/training.json",
+            checkpoint_rows,
+            "experiments/revised/results/fixed_budget_random_search.jsonl",
+        )
+        if checkpoint_rows
+        else []
     )
     outputs = {
         "per_program": write_csv(
@@ -447,6 +608,20 @@ def analyze(
         ),
         "training_curves": write_csv(
             Path(output_directory) / "training_curves.csv", curves
+        ),
+        **(
+            {
+                "checkpoint_scalability": write_csv(
+                    Path(output_directory) / "checkpoint_scalability.csv",
+                    checkpoint_rows,
+                ),
+                "training_efficiency": write_csv(
+                    Path(output_directory) / "training_efficiency.csv",
+                    efficiency_rows,
+                ),
+            }
+            if checkpoint_rows
+            else {}
         ),
     }
     return outputs

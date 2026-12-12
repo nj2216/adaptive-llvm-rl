@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import random
+import resource
 import time
 from pathlib import Path
 from typing import Any, Protocol
@@ -101,18 +103,37 @@ def train_agent(
     checkpoint = Path(
         checkpoint_path or f"experiments/checkpoints/{algorithm}-seed-{seed}.json"
     )
+    program_order = []
+    program_rng = random.Random(seed)
+    epoch_count = (episodes + len(train_programs) - 1) // len(train_programs)
+    for epoch in range(epoch_count):
+        epoch_programs = list(train_programs)
+        program_rng.shuffle(epoch_programs)
+        program_order.extend(epoch_programs)
+    program_order = program_order[:episodes]
+
     summary: dict[str, Any] = {
         "algorithm": algorithm,
         "seed": seed,
         "episodes": episodes,
         "episode_rewards": [],
         "training_wall_seconds": 0.0,
+        "training_cpu_seconds": 0.0,
+        "training_peak_rss_bytes": 0,
+        "seed_hierarchy": {
+            "agent_initialization": seed,
+            "environment_initialization": seed,
+            "episode_reset": f"{seed} * 1000 + episode_index",
+            "program_shuffle": seed,
+        },
+        "program_order": program_order,
         "checkpoint": str(checkpoint),
         "progressive_checkpoints": [],
     }
     started = time.perf_counter()
+    started_cpu = resource.getrusage(resource.RUSAGE_SELF)
     for episode in range(episodes):
-        program_id = train_programs[episode % len(train_programs)]
+        program_id = program_order[episode]
         state, _ = environment.reset(seed=seed * 1000 + episode, options={"program_id": program_id})
         total_reward = 0.0
         steps = 0
@@ -162,6 +183,15 @@ def train_agent(
                 }
             )
         summary["episode_rewards"].append(total_reward)
+        exploration_metrics = {}
+        if hasattr(agent, "epsilon"):
+            exploration_metrics["epsilon"] = float(agent.epsilon)
+        if hasattr(agent, "steps"):
+            exploration_metrics["environment_steps"] = int(agent.steps)
+        if hasattr(agent, "updates"):
+            exploration_metrics["update_count"] = int(agent.updates)
+        if hasattr(agent, "replay"):
+            exploration_metrics["replay_buffer_size"] = len(agent.replay)
         ArtifactManager.append_jsonl(
             log,
             {
@@ -169,6 +199,7 @@ def train_agent(
                 "seed": seed,
                 "episode": episode,
                 "program_id": program_id,
+                "program_order_index": episode,
                 "steps": steps,
                 "episode_reward": total_reward,
                 "actions": info["actions"],
@@ -176,9 +207,16 @@ def train_agent(
                 "best_runtime_seconds": info["best_runtime_seconds"],
                 "best_executable_size_bytes": info["best_executable_size_bytes"],
                 "training_metrics": episode_metrics,
+                "exploration_metrics": exploration_metrics,
             },
         )
+    stopped_cpu = resource.getrusage(resource.RUSAGE_SELF)
     summary["training_wall_seconds"] = time.perf_counter() - started
+    summary["training_cpu_seconds"] = (
+        stopped_cpu.ru_utime - started_cpu.ru_utime
+        + stopped_cpu.ru_stime - started_cpu.ru_stime
+    )
+    summary["training_peak_rss_bytes"] = stopped_cpu.ru_maxrss * 1024
     agent.save(checkpoint)
     summary["progressive_checkpoints"].append(
         {"episode": episodes, "checkpoint": str(checkpoint)}

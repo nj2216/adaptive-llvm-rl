@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import json
 import math
 import random
 import time
@@ -199,7 +200,7 @@ def _fixed_sequence_episode(
 def evaluate_baselines(
     *,
     output_path: str = "experiments/results/baselines.jsonl",
-    seeds: Sequence[int] = (7, 17, 29, 41, 53),
+    seeds: Sequence[int] = (7, 17, 29, 41, 53, 67, 79, 97, 109, 127),
     random_trials: int = 8,
     splits: Sequence[str] = ("validation", "test", "external"),
     budgets: Sequence[float] = (0.1, 0.25, 0.5, 1.0),
@@ -376,7 +377,9 @@ def evaluate_baselines(
                     candidate["metadata"].update(
                         {
                             "trial": trial,
+                            "trial_seed": seed * 1009 + trial,
                             "global_budget_seconds": float(budget),
+                            "cumulative_search_compiler_seconds": spent,
                         }
                     )
                     candidate["search_budget_seconds"] = float(budget)
@@ -493,10 +496,42 @@ def evaluate_baselines(
     return output
 
 
+def export_fixed_budget_random_search(
+    baseline_path: str | Path,
+    trials_path: str | Path,
+    output_path: str | Path,
+) -> Path:
+    baseline_output = Path(output_path)
+    baseline_output.parent.mkdir(parents=True, exist_ok=True)
+    baseline_output.unlink(missing_ok=True)
+    with Path(baseline_path).open("r", encoding="utf-8") as source:
+        for line in source:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            if row.get("method") == "fixed-budget-random-search":
+                with baseline_output.open("a", encoding="utf-8") as destination:
+                    destination.write(json.dumps(row) + "\n")
+    trial_output = baseline_output.with_name("fixed_budget_random_search_trials.jsonl")
+    trial_output.unlink(missing_ok=True)
+    with Path(trials_path).open("r", encoding="utf-8") as source:
+        for line in source:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            if row.get("method") == "fixed-budget-random-search":
+                with trial_output.open("a", encoding="utf-8") as destination:
+                    destination.write(json.dumps(row) + "\n")
+    return baseline_output
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default="experiments/results/baselines.jsonl")
-    parser.add_argument("--seeds", default="7,17,29,41,53")
+    parser.add_argument(
+        "--seeds",
+        default="7,17,29,41,53,67,79,97,109,127",
+    )
     parser.add_argument("--trials", type=int, default=8)
     parser.add_argument("--budgets", default="0.1,0.25,0.5,1.0")
     arguments = parser.parse_args()
@@ -504,14 +539,18 @@ def main() -> None:
     budgets = tuple(
         float(value) for value in arguments.budgets.split(",") if value
     )
-    print(
-        evaluate_baselines(
-            output_path=arguments.output,
-            seeds=seeds,
-            random_trials=arguments.trials,
-            budgets=budgets,
-        )
+    output = evaluate_baselines(
+        output_path=arguments.output,
+        seeds=seeds,
+        random_trials=arguments.trials,
+        budgets=budgets,
     )
+    export_fixed_budget_random_search(
+        output,
+        output.with_name("random_search_trials.jsonl"),
+        output.with_name("fixed_budget_random_search.jsonl"),
+    )
+    print(output)
 
 
 if __name__ == "__main__":

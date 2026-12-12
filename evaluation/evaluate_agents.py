@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import time
 from pathlib import Path
 from typing import Any, Sequence
@@ -67,6 +68,7 @@ def evaluate_agents(
     checkpoint_directory: str = "experiments/checkpoints",
     splits: Sequence[str] = ("validation", "test", "external"),
     budgets: Sequence[float] = (1.0,),
+    checkpoint_episodes: Sequence[int] | None = None,
     normalizer_path: str = "experiments/normalizers/train-split.json",
     agents_path: str = "configs/agents.yaml",
 ) -> Path:
@@ -83,8 +85,10 @@ def evaluate_agents(
     output.parent.mkdir(parents=True, exist_ok=True)
     if output.exists():
         output.unlink()
+    checkpoint_episode_values = tuple(checkpoint_episodes or (100,))
     for algorithm in algorithms:
-        for budget in budgets:
+        for checkpoint_episode in checkpoint_episode_values:
+          for budget in budgets:
             settings = base_settings.with_overrides(
                 {
                     "compilation_budget_seconds": float(budget),
@@ -96,7 +100,7 @@ def evaluate_agents(
                     Path(output_path).parent
                     / (
                         f"agent_candidates-{algorithm}-seed-{seed}-"
-                        f"budget-{budget:g}.jsonl"
+                        f"checkpoint-{checkpoint_episode}-budget-{budget:g}.jsonl"
                     )
                 )
                 candidate_log.unlink(missing_ok=True)
@@ -113,10 +117,16 @@ def evaluate_agents(
                     seed=seed,
                     log_path=candidate_log,
                 )
-                checkpoint = (
-                    Path(checkpoint_directory)
-                    / f"{algorithm}-seed-{seed}.json"
-                )
+                checkpoint_root = Path(checkpoint_directory)
+                if algorithm in {"ppo", "dqn", "double_dqn"}:
+                    checkpoint = (
+                        checkpoint_root
+                        / f"{algorithm}-seed-{seed}-episode-{checkpoint_episode}.json"
+                        if checkpoint_episode < 100
+                        else checkpoint_root / f"{algorithm}-seed-{seed}.json"
+                    )
+                else:
+                    checkpoint = checkpoint_root / f"{algorithm}-seed-{seed}.json"
                 if not checkpoint.is_file():
                     raise FileNotFoundError(
                         f"Missing {algorithm} checkpoint for seed {seed}: "
@@ -135,7 +145,7 @@ def evaluate_agents(
                         seed=seed, options={"program_id": program.program_id}
                     )
                     inference_seconds = 0.0
-                    started = time.perf_counter()
+                    evaluation_started = time.perf_counter()
                     while True:
                         decision_started = time.perf_counter()
                         if algorithm == "ppo":
@@ -168,13 +178,17 @@ def evaluate_agents(
                         reference=environment.reference_metrics,
                         metadata={
                             "checkpoint": str(checkpoint),
+                            "checkpoint_episode": checkpoint_episode,
+                            "checkpoint_sha256": hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
                             "inference_seconds": inference_seconds,
                             "search_budget_seconds": float(budget),
                         },
                     )
                     record["search_budget_seconds"] = float(budget)
+                    record["checkpoint_episode"] = checkpoint_episode
+                    record["checkpoint_sha256"] = hashlib.sha256(checkpoint.read_bytes()).hexdigest()
                     record["evaluation_wall_seconds"] = (
-                        time.perf_counter() - started
+                        time.perf_counter() - evaluation_started
                     )
                     ArtifactManager.append_jsonl(output, record)
     return output
@@ -185,6 +199,7 @@ def main() -> None:
     parser.add_argument("--algorithms", default="ppo,dqn,double_dqn")
     parser.add_argument("--seeds", default="7,17,29,41,53")
     parser.add_argument("--budgets", default="0.1,0.25,0.5,1.0")
+    parser.add_argument("--checkpoint-episodes", default="100")
     parser.add_argument(
         "--output", default="experiments/results/agents.jsonl"
     )
@@ -200,6 +215,11 @@ def main() -> None:
             budgets=tuple(
                 float(value)
                 for value in arguments.budgets.split(",")
+                if value
+            ),
+            checkpoint_episodes=tuple(
+                int(value)
+                for value in arguments.checkpoint_episodes.split(",")
                 if value
             ),
             output_path=arguments.output,

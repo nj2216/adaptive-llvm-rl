@@ -6,7 +6,18 @@ study:
     - 29
     - 41
     - 53
+    - 67
+    - 79
+    - 97
+    - 109
+    - 127
   random_search_trials: 8
+  seed_hierarchy:
+    agent_initialization: "seed"
+    environment_initialization: "seed"
+    episode_reset: "seed * 1000 + episode_index"
+    random_search_trial: "seed * 1009 + trial_index"
+    program_shuffle: "seed"
   evaluation_splits:
     - validation
     - test
@@ -36,9 +47,10 @@ study:
     - 0.5
     - 1.0
   checkpoint_episodes:
-    - 4
-    - 8
-    - 12
+    - 10
+    - 25
+    - 50
+    - 75
   model_selection_budget_seconds: 0.5
   final_splits:
     - test

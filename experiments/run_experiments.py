@@ -5,6 +5,7 @@ import hashlib
 import inspect
 import json
 import platform
+import os
 import shutil
 import subprocess
 import time
@@ -17,7 +18,10 @@ from agents.training import train_agent
 from environment.benchmark_catalog import BenchmarkCatalog
 from environment.config import CompilerConfig
 from evaluation.evaluate_agents import evaluate_agents
-from evaluation.evaluate_baselines import evaluate_baselines
+from evaluation.evaluate_baselines import (
+    evaluate_baselines,
+    export_fixed_budget_random_search,
+)
 from experiments.prepare_normalization import prepare_normalizer
 from experiments.select_models import select_models
 from experiments.train_simple_baselines import train_simple_baseline
@@ -246,10 +250,28 @@ def run_experiments(
             revised_root / "normalizers" / "train-split.json"
         ),
     )
+    learning_curve_path = evaluate_agents(
+        algorithms=list(reinforcement_learning_algorithms),
+        seeds=selected_seeds,
+        checkpoint_directory=str(revised_root / "checkpoints"),
+        output_path=str(result_root / "checkpoint_learning_curves.jsonl"),
+        splits=tuple(study["final_splits"]),
+        budgets=(1.0,),
+        checkpoint_episodes=(10, 25, 50, 75, 100),
+        normalizer_path=str(
+            revised_root / "normalizers" / "train-split.json"
+        ),
+    )
+    export_fixed_budget_random_search(
+        baseline_path,
+        result_root / "random_search_trials.jsonl",
+        result_root / "fixed_budget_random_search.jsonl",
+    )
     agent_path = evaluate_agents(
         algorithms=algorithms,
         seeds=selected_seeds,
-        checkpoint_directory=str(selected_directory),
+        checkpoint_directory=str(revised_root / "checkpoints"),
+        checkpoint_episodes=(100,),
         output_path=str(result_root / "agents.jsonl"),
         splits=tuple(study["final_splits"]),
         budgets=budgets,
@@ -257,9 +279,29 @@ def run_experiments(
             revised_root / "normalizers" / "train-split.json"
         ),
     )
+    cpu_model = "unknown"
+    cpu_info = Path("/proc/cpuinfo")
+    if cpu_info.is_file():
+        for line in cpu_info.read_text(encoding="utf-8").splitlines():
+            if line.lower().startswith("model name"):
+                cpu_model = line.split(":", 1)[1].strip()
+                break
     manifest = {
         "study": study,
+        "branch": subprocess.run(
+            ["git", "branch", "--show-current"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip(),
         "selected_seeds": list(selected_seeds),
+        "seed_hierarchy": {
+            "agent_initialization": "seed",
+            "environment_initialization": "seed",
+            "episode_reset": "seed * 1000 + episode_index",
+            "random_search_trial": "seed * 1009 + trial_index",
+            "program_shuffle": "seed",
+        },
         "training_episodes_override": training_episodes,
         "random_search_trials": trials,
         "configuration_sha256": configuration_hashes(),
@@ -283,6 +325,8 @@ def run_experiments(
             check=True,
         ).stdout.splitlines()[0],
         "platform": platform.platform(),
+        "cpu_model": cpu_model,
+        "logical_cpu_count": os.cpu_count(),
         "python_version": platform.python_version(),
         "git_revision": subprocess.run(
             ["git", "rev-parse", "HEAD"],
@@ -297,6 +341,8 @@ def run_experiments(
         "raw_results": [
             str(baseline_path),
             str(agent_path),
+            str(learning_curve_path),
+            str(result_root / "fixed_budget_random_search.jsonl"),
             str(training_manifest),
             str(selection_path),
         ]
